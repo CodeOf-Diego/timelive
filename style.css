@@ -443,6 +443,7 @@ body {
     grid-template-columns: 1fr 1fr;
     gap: 12px;
 }
+.field-row .field { min-width: 0; }
 
 .field__label {
     font-size: 11px;
@@ -453,6 +454,7 @@ body {
 }
 
 .field__input {
+    width: 100%;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--r-sm);
