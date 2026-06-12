@@ -33,8 +33,9 @@ export default class Toolbox extends BaseController{
     }
 
     static toggleTheme() {
-        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
-        document.documentElement.dataset.theme = next
-        localStorage.setItem('theme', next)
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = next;
+        localStorage.setItem('theme', next);
+        p.canvas.applyTheme();
     }
 }

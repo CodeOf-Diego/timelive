@@ -11,6 +11,7 @@ export default class ElementInputView extends BaseView {
             "elementEnd",
             "elementImg",
             "saveElement",
+            "deleteElement",
         ]}
     }
 }

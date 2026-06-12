@@ -49,10 +49,9 @@ export default class BondInput {
 
     deleteBond() {
         if (this.id !== null) {
-            p.bonds.splice(this.id, 1);
+            p.canvas.deleteBond(this.id);
         }
         this.unload();
-        p.canvas.draw();
     }
 
     _populateSelects() {

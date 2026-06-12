@@ -1,32 +1,46 @@
 import { p } from "../../Project";
-import CanvasElements from "./CanvasElements";
+import CytoscapeRenderer from "./CytoscapeRenderer";
 
-/* Handles the drawing of the data inside the canvas */
 export default class Canvas {
     constructor() {
-        this.separation = 40;
-    }
-    
-    /** When opening an existing or a new project binds all the CanvasElements to each respective element */
-    loadProject() {
-        document.querySelector('.container').querySelectorAll('.element').forEach(el => el.remove());
-        this.cElements = new CanvasElements();
-        p.elements.forEach((entity, idx) => {
-            if (entity === null) return;
-            CanvasElements.add({ ID: idx });
-        });
-        this.draw();
+        this.renderer = new CytoscapeRenderer();
     }
 
+    loadProject() {
+        if (!this.renderer.cy) {
+            this.renderer.init(document.querySelector('.container'));
+        }
+        this.renderer.loadProject();
+    }
 
     draw() {
-        this.cElements.update();
-        CanvasElements.updateBonds();
+        this.renderer.draw();
     }
 
-
     addElement(elementInput) {
-        CanvasElements.add(elementInput)
+        this.renderer.addNode(elementInput.ID);
         this.draw();
+    }
+
+    deleteEntity(id) {
+        p.bonds.forEach((b, i) => {
+            if (b && (b.from === id || b.to === id)) {
+                this.renderer.removeEdge(i);
+                p.bonds[i] = null;
+            }
+        });
+        this.renderer.removeNode(id);
+        p.elements[id] = null;
+        this.draw();
+    }
+
+    deleteBond(idx) {
+        this.renderer.removeEdge(idx);
+        p.bonds[idx] = null;
+        this.draw();
+    }
+
+    applyTheme() {
+        this.renderer.applyTheme();
     }
 }

@@ -32,6 +32,7 @@ export default class MenuView extends BaseView {
                     button.setAttribute('id', buttonID);
                     button.setAttribute('type', 'button');
                     button.setAttribute('value', UID);
+                    button.className = 'project-list__item';
                     button.textContent = list[UID].settings.Model.name;
         
                     p.menu.View.menuList.el.appendChild(button)

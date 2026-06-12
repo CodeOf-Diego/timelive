@@ -41,8 +41,11 @@ import Focus from "../Focus/Focus";
 
     /* Load the element input box, showing the variables */
     load() {
-        this.controller.View.boxInputElement.show()
-        this.writeVariables()
+        this.controller.View.boxInputElement.show();
+        this.writeVariables();
+        const isEdit = this.ID !== 0;
+        const btn = this.controller.View.deleteElement.el;
+        btn.classList.toggle('hidden', !isEdit);
         Focus.set('element');
     }
 
@@ -53,6 +56,14 @@ import Focus from "../Focus/Focus";
             p.canvas.addElement(this);
             this.isNewElement = false;
         }
+    }
+
+    delete() {
+        if (this.ID !== 0) {
+            p.canvas.deleteEntity(this.ID);
+        }
+        this.controller.View.boxInputElement.hide();
+        Focus.set('main');
     }
 
     /** Writes the variables from the data into the web page */
