@@ -127,7 +127,12 @@ class TypeX {
   }
   /* Duplicates the data and returns a copy */
   duplicate() {
-    return Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+    const copy = new TypeX();
+    copy.regions = this.regions;
+    Object.keys(this.data).forEach((k) => {
+      copy.data[k] = this.data[k];
+    });
+    return copy;
   }
 }
 class SettingsModel {
@@ -248,6 +253,7 @@ class Focus {
     return [
       "main",
       "element",
+      "bond",
       "settings",
       "menu"
     ].includes(newFocus);
@@ -259,6 +265,7 @@ class Focus {
         p.settings.disable();
         break;
       case "element":
+      case "bond":
         p.toolbox.enable();
         p.settings.disable();
         break;
@@ -495,6 +502,7 @@ class Toolbox extends BaseController {
   static bind() {
     p.toolbox.View.linkSelectors();
     p.toolbox.View.newElement.onClick(Toolbox.addNewElement);
+    p.toolbox.View.newBond.onClick(Toolbox.addNewBond);
     p.toolbox.View.themeToggle.onClick(Toolbox.toggleTheme);
     const saved = localStorage.getItem("theme") ?? "dark";
     document.documentElement.dataset.theme = saved;
@@ -503,6 +511,12 @@ class Toolbox extends BaseController {
     if (p.toolbox.active) {
       p.elementInput.new();
       p.elementInput.load();
+    }
+  }
+  static addNewBond() {
+    if (p.toolbox.active) {
+      p.bondInput.new();
+      p.bondInput.load();
     }
   }
   static toggleTheme() {
@@ -657,6 +671,45 @@ class ElementInputController extends BaseController {
     }
   }
 }
+class BondInputView extends BaseView {
+  constructor() {
+    super();
+    this._selectors = { id: [
+      "boxInputBond",
+      "bondFrom",
+      "bondTo",
+      "bondType",
+      "bondLabel",
+      "bondStart",
+      "bondEnd",
+      "saveBond",
+      "deleteBond"
+    ] };
+  }
+}
+class BondInputController extends BaseController {
+  constructor() {
+    super();
+    this.View = new BondInputView();
+  }
+  static bind() {
+    p.bondInput.controller.View.linkSelectors();
+    p.bondInput.controller.View.saveBond.onClick(BondInputController.onSave);
+    p.bondInput.controller.View.deleteBond.onClick(BondInputController.onDelete);
+  }
+  static onSave() {
+    if (p.bondInput.controller.active) {
+      p.bondInput.save();
+      p.bondInput.unload();
+      p.canvas.draw();
+    }
+  }
+  static onDelete() {
+    if (p.bondInput.controller.active) {
+      p.bondInput.deleteBond();
+    }
+  }
+}
 class Keyboard {
   constructor() {
     this.keyList = [];
@@ -679,6 +732,9 @@ class Keyboard {
       case "element":
         p.keyboard.elementControls(e);
         break;
+      case "bond":
+        p.keyboard.bondControls(e);
+        break;
     }
     p.keyboard.last_timeout = setTimeout(p.keyboard.getWord, p.keyboard.countdown);
     p.keyboard.keyList.push(e.key);
@@ -699,6 +755,11 @@ class Keyboard {
       case "n":
         p.elementInput.new();
         p.elementInput.load();
+        e.preventDefault();
+        break;
+      case "r":
+        p.bondInput.new();
+        p.bondInput.load();
         e.preventDefault();
         break;
       case "Escape":
@@ -730,6 +791,17 @@ class Keyboard {
         break;
     }
   }
+  bondControls(e) {
+    switch (e.key) {
+      case "Escape":
+        p.bondInput.unload();
+        break;
+      case "Enter":
+        e.preventDefault();
+        BondInputController.onSave();
+        break;
+    }
+  }
 }
 const _CanvasElements = class _CanvasElements {
   constructor() {
@@ -758,18 +830,91 @@ const _CanvasElements = class _CanvasElements {
     const left = _CanvasElements.newPosition();
     const html = `
         <div class="element" style="left:${left}px; top:40px" data-id="${elementInput.ID}">
+            <button class="element__delete">×</button>
             <div class="element__img"></div>
             <div class="name"></div>
             <div class="description"></div>
         </div>`;
     document.querySelector(".container").insertAdjacentHTML("beforeend", html);
     const el = document.querySelector(`.element[data-id="${elementInput.ID}"]`);
+    el.querySelector(".element__delete").addEventListener("click", _CanvasElements.onDelete);
     el.addEventListener("click", _CanvasElements.onClick);
     p.canvas.cElements.elements[el.getAttribute("data-id")] = el;
   }
   static onClick(e) {
     p.elementInput.open(parseInt(e.currentTarget.dataset["id"]));
     p.elementInput.load();
+  }
+  static onDelete(e) {
+    e.stopPropagation();
+    const ID = parseInt(e.currentTarget.closest(".element").dataset.id);
+    _CanvasElements.deleteEntity(ID);
+  }
+  static deleteEntity(ID) {
+    const el = document.querySelector(`.element[data-id="${ID}"]`);
+    if (el) el.remove();
+    delete p.canvas.cElements.elements[String(ID)];
+    p.elements[ID] = null;
+    p.bonds = p.bonds.filter((b) => b !== null && b.from !== ID && b.to !== ID);
+    p.canvas.draw();
+  }
+  static updateBonds() {
+    var _a;
+    const svg = document.getElementById("bondsSvg");
+    if (!svg) return;
+    svg.innerHTML = "";
+    const T = p.time;
+    const container = document.querySelector(".container");
+    if (!container || !((_a = p.bonds) == null ? void 0 : _a.length)) return;
+    const NS = "http://www.w3.org/2000/svg";
+    p.bonds.forEach((bond, idx) => {
+      if (!bond) return;
+      const start = bond.start.get(T);
+      const end = bond.end.get(T);
+      const visible = start !== null && T.get() >= start && (end === null || end == 0 || T.get() <= end);
+      if (!visible) return;
+      const fromEl = container.querySelector(`.element[data-id="${bond.from}"]`);
+      const toEl = container.querySelector(`.element[data-id="${bond.to}"]`);
+      if (!fromEl || !toEl) return;
+      const x1 = fromEl.offsetLeft + fromEl.offsetWidth / 2;
+      const y1 = fromEl.offsetTop + fromEl.offsetHeight / 2;
+      const x2 = toEl.offsetLeft + toEl.offsetWidth / 2;
+      const y2 = toEl.offsetTop + toEl.offsetHeight / 2;
+      const hitLine = document.createElementNS(NS, "line");
+      hitLine.setAttribute("x1", x1);
+      hitLine.setAttribute("y1", y1);
+      hitLine.setAttribute("x2", x2);
+      hitLine.setAttribute("y2", y2);
+      hitLine.setAttribute("stroke", "transparent");
+      hitLine.setAttribute("stroke-width", "12");
+      hitLine.style.cursor = "pointer";
+      hitLine.addEventListener("click", () => p.bondInput.open(idx));
+      svg.appendChild(hitLine);
+      const line = document.createElementNS(NS, "line");
+      line.setAttribute("x1", x1);
+      line.setAttribute("y1", y1);
+      line.setAttribute("x2", x2);
+      line.setAttribute("y2", y2);
+      line.setAttribute("stroke", "var(--accent)");
+      line.setAttribute("stroke-width", "1.5");
+      line.setAttribute("stroke-opacity", "0.55");
+      line.style.pointerEvents = "none";
+      svg.appendChild(line);
+      const label = bond.label.get(T) || bond.type;
+      if (label) {
+        const text = document.createElementNS(NS, "text");
+        text.setAttribute("x", (x1 + x2) / 2);
+        text.setAttribute("y", (y1 + y2) / 2 - 5);
+        text.setAttribute("text-anchor", "middle");
+        text.setAttribute("fill", "var(--text-secondary)");
+        text.setAttribute("font-size", "11");
+        text.setAttribute("font-family", "system-ui, sans-serif");
+        text.textContent = label;
+        text.style.cursor = "pointer";
+        text.addEventListener("click", () => p.bondInput.open(idx));
+        svg.appendChild(text);
+      }
+    });
   }
 };
 _CanvasElements_instances = new WeakSet();
@@ -780,10 +925,12 @@ updateElement_fn = function(ID) {
   const nameEl = el.querySelector(".name");
   const descEl = el.querySelector(".description");
   const imgEl = el.querySelector(".element__img");
-  if (nameEl.innerHTML !== entity.getName(T))
-    nameEl.innerHTML = entity.getName(T);
-  if (descEl.innerHTML !== entity.getDescription(T))
-    descEl.innerHTML = entity.getDescription(T);
+  const name = entity.getName(T) ?? "";
+  if (nameEl.innerHTML !== name)
+    nameEl.innerHTML = name;
+  const desc = entity.getDescription(T) ?? "";
+  if (descEl.innerHTML !== desc)
+    descEl.innerHTML = desc;
   const imgUrl = "url('" + entity.getImg(T) + "')";
   if (imgEl.style.backgroundImage !== imgUrl)
     imgEl.style.backgroundImage = imgUrl;
@@ -800,10 +947,17 @@ class Canvas {
   }
   /** When opening an existing or a new project binds all the CanvasElements to each respective element */
   loadProject() {
+    document.querySelector(".container").querySelectorAll(".element").forEach((el) => el.remove());
     this.cElements = new CanvasElements();
+    p.elements.forEach((entity, idx) => {
+      if (entity === null) return;
+      CanvasElements.add({ ID: idx });
+    });
+    this.draw();
   }
   draw() {
     this.cElements.update();
+    CanvasElements.updateBonds();
   }
   addElement(elementInput) {
     CanvasElements.add(elementInput);
@@ -906,9 +1060,10 @@ class ElementInput extends Entity {
   unload() {
     this.controller.View.boxInputElement.hide();
     Focus.set("main");
-    if (this.isNewElement)
+    if (this.isNewElement) {
       p.canvas.addElement(this);
-    this.isNewElement = false;
+      this.isNewElement = false;
+    }
   }
   /** Writes the variables from the data into the web page */
   writeVariables() {
@@ -957,6 +1112,106 @@ class ElementInput extends Entity {
     }
   }
 }
+class Relation {
+  constructor() {
+    this.id = null;
+    this.type = "";
+    this.from = null;
+    this.to = null;
+    this.label = new TypeX();
+    this.start = new TypeX();
+    this.end = new TypeX();
+  }
+  static fromJSON(raw) {
+    if (!raw) return null;
+    const r = new Relation();
+    r.id = raw.id;
+    r.type = raw.type;
+    r.from = raw.from;
+    r.to = raw.to;
+    Object.assign(r.label, raw.label);
+    Object.assign(r.start, raw.start);
+    Object.assign(r.end, raw.end);
+    return r;
+  }
+}
+class BondInput {
+  constructor() {
+    this.controller = new BondInputController();
+    this.id = null;
+  }
+  new() {
+    this.id = null;
+  }
+  load() {
+    this._populateSelects();
+    this.controller.View.bondStart.val(p.time.get());
+    this.controller.View.bondEnd.val("");
+    this.controller.View.bondType.val("");
+    this.controller.View.bondLabel.val("");
+    this.controller.View.deleteBond.el.classList.add("hidden");
+    this.controller.View.boxInputBond.show();
+    Focus.set("bond");
+  }
+  open(idx) {
+    this.id = idx;
+    const bond = p.bonds[idx];
+    const T = p.time;
+    this._populateSelects();
+    this.controller.View.bondFrom.el.value = bond.from;
+    this.controller.View.bondTo.el.value = bond.to;
+    this.controller.View.bondType.val(bond.type ?? "");
+    this.controller.View.bondLabel.val(bond.label.get(T) ?? "");
+    const startVal = bond.start.get(T);
+    const endVal = bond.end.get(T);
+    this.controller.View.bondStart.val(startVal ?? "");
+    this.controller.View.bondEnd.val(endVal == 0 ? "" : endVal ?? "");
+    this.controller.View.deleteBond.el.classList.remove("hidden");
+    this.controller.View.boxInputBond.show();
+    Focus.set("bond");
+  }
+  unload() {
+    this.controller.View.boxInputBond.hide();
+    Focus.set("main");
+  }
+  deleteBond() {
+    if (this.id !== null) {
+      p.bonds.splice(this.id, 1);
+    }
+    this.unload();
+    p.canvas.draw();
+  }
+  _populateSelects() {
+    const T = p.time;
+    const fromSel = this.controller.View.bondFrom.el;
+    const toSel = this.controller.View.bondTo.el;
+    fromSel.innerHTML = "";
+    toSel.innerHTML = "";
+    p.elements.forEach((entity, idx) => {
+      if (entity === null) return;
+      const name = entity.getName(T) || `Entity ${idx}`;
+      fromSel.appendChild(new Option(name, idx));
+      toSel.appendChild(new Option(name, idx));
+    });
+  }
+  save() {
+    const T = p.time;
+    const isEdit = this.id !== null;
+    const r = isEdit ? p.bonds[this.id] : new Relation();
+    r.from = parseInt(this.controller.View.bondFrom.el.value);
+    r.to = parseInt(this.controller.View.bondTo.el.value);
+    r.type = this.controller.View.bondType.val();
+    const startVal = parseInt(this.controller.View.bondStart.val());
+    const endVal = parseInt(this.controller.View.bondEnd.val()) || 0;
+    r.start.set(isNaN(startVal) ? T.get() : startVal, T);
+    r.end.set(endVal, T);
+    r.label.set(this.controller.View.bondLabel.val(), T);
+    if (!isEdit) {
+      r.id = p.bonds.length;
+      p.bonds.push(r);
+    }
+  }
+}
 class StoryEvent {
   constructor() {
     this.id = null;
@@ -985,29 +1240,6 @@ class StoryEvent {
     return ev;
   }
 }
-class Relation {
-  constructor() {
-    this.id = null;
-    this.type = "";
-    this.from = null;
-    this.to = null;
-    this.label = new TypeX();
-    this.start = new TypeX();
-    this.end = new TypeX();
-  }
-  static fromJSON(raw) {
-    if (!raw) return null;
-    const r = new Relation();
-    r.id = raw.id;
-    r.type = raw.type;
-    r.from = raw.from;
-    r.to = raw.to;
-    Object.assign(r.label, raw.label);
-    Object.assign(r.start, raw.start);
-    Object.assign(r.end, raw.end);
-    return r;
-  }
-}
 class Project {
   constructor() {
     __publicField(this, "UID");
@@ -1025,7 +1257,7 @@ class Project {
     this.elementInput = new ElementInput();
     this.bonds;
     this.events;
-    this.bondInput;
+    this.bondInput = new BondInput();
   }
   /** Initiate a new project */
   static new() {
@@ -1038,6 +1270,7 @@ class Project {
     p.bonds = [];
     p.events = [];
     p.canvas.loadProject();
+    p.bondInput.new();
     Focus.set("main");
     Menu.hide();
     Toolbox.show();
@@ -1055,6 +1288,7 @@ class Project {
     p.bonds = (projectData.project.bonds ?? []).map((b) => Relation.fromJSON(b));
     p.events = (projectData.project.events ?? []).map((ev) => StoryEvent.fromJSON(ev));
     p.canvas.loadProject();
+    p.bondInput.new();
     Focus.set("main");
     Menu.hide();
     Toolbox.show();
@@ -1080,6 +1314,7 @@ class Project {
     Toolbox.bind();
     Timeline.bind();
     ElementInputController.bind();
+    BondInputController.bind();
   }
   /** Starts the engine */
   start() {
