@@ -29,21 +29,21 @@ export default class Focus {
     static updateControllers() {
         switch (Focus.get()) {
             case 'main':
-                p.toolbox.controller.enable();
+                p.toolbox.enable();
                 p.settings.disable();
                 break;
             case 'element':
-                p.toolbox.controller.enable();
+                p.toolbox.enable();
                 p.settings.disable();
                 break;
             case 'settings':
-                p.toolbox.controller.disable();
+                p.toolbox.disable();
                 p.settings.enable();
                 break;
             case 'menu':
-                p.toolbox.controller.disable();
+                p.toolbox.disable();
                 p.settings.disable();
-                p.menu.controller.enable();
+                p.menu.enable();
                 break;
 
         }

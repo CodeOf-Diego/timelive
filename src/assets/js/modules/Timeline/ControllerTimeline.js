@@ -1,4 +1,4 @@
-import ControllerGlobal from "../Controllers/ControllerGlobal";
+import BaseController from "../Controllers/BaseController";
 import { p } from "../../Project";
 import UE from "../Utils/ElementUtils";
 import Timeline from "./Timeline";
@@ -7,7 +7,7 @@ import Timeline from "./Timeline";
 Imposta tutti i dati di configurazione in modo da avere tutto cio che serve
  alla stampa e all'utilizzo dei parametri altrove
 */
-export default class ControllerTimeline extends ControllerGlobal{
+export default class ControllerTimeline extends BaseController{
   constructor() {
     super();
     this.ready(()=>{

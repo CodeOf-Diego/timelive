@@ -69,14 +69,21 @@ class ElementUtils {
         return document.getElementById(el);
     }
 }
-;// CONCATENATED MODULE: ./src/assets/js/modules/Controllers/ControllerGlobal.js
+;// CONCATENATED MODULE: ./src/assets/js/modules/Controllers/BaseController.js
 
 
-class ControllerGlobal extends ElementUtils {
+
+class BaseController extends ElementUtils {
   
   constructor() {
     super()
     this.active = 1;
+
+    // Autoloads Model and View if their class exist
+    //let view = this.constructor.name + "View"
+    //if (typeof window[view] === "object") {
+    //  this[view] = new window[view]()
+    //}
   }
   
   enable() {
@@ -89,116 +96,29 @@ class ControllerGlobal extends ElementUtils {
   modelAttributes() {
     for (let attribute in this.Model) {
       Object.defineProperty(this, attribute, {
-        get: function()   {return this.Model[attribute]}
+        get: function()   {return this.Model[attribute]},
+        set: function(val){this.Model[attribute] = val}
       });
     } 
   }
+
+  /**
+   * If a class has a view by default this method tries to show a configured element with the same name of the class
+   */
+  static show() {
+    let name = this.name.toLowerCase()
+    p[name]?.View[name]?.show()
+  }
+
+  /**
+   * If a class has a view by default this method tries to show a configured element with the same name of the class
+   */
+  static hide() {
+    let name = this.name.toLowerCase()
+    p[name]?.View[name]?.hide()
+  }
 }
 
-;// CONCATENATED MODULE: ./src/assets/js/modules/Menu/MenuController.js
-
-
-
-
-/** Handles the interactions with the main menu */
-class MenuController extends ControllerGlobal {
-
-    constructor() {
-        super();
-        this.ready(()=>{
-            this.menu = new ElementUtils("menu");
-            this.menuNew = new ElementUtils("menuNew");
-             this.controllers();
-        })
-    }
-
-    controllers() {
-        this.menuNew.onClick(MenuController.newProject);
-    }
-
-    /** Initiate a new project */
-    static newProject() {
-        p.new();
-    }
-
-}
-;// CONCATENATED MODULE: ./src/assets/js/modules/Menu/Menu.js
-
-
-
-/** Handles the interactions with the main menu */
-class Menu {
-
-    constructor() {
-        this.controller = new MenuController()
-    }
-
-
-    /** Load the existing projects from local storage */
-    static #loadFromMemory() {
-        return localStorage.getItem('projects');
-    }
-
-    /** Shows the menu of the app */
-    static show() {
-        // Reads and displays a list of the existing projects 
-        let projects = Menu.#loadFromMemory();
-        if (projects) {
-            
-        }
-    }
-
-    
-    static hide(){ 
-        p.menu.controller.menu.hide()
-    }
-}
-;// CONCATENATED MODULE: ./src/assets/js/modules/Toolbox/ControllerToolbox.js
-
-
-
-
-class ControllerToolbox extends ControllerGlobal{
-    constructor() {
-        super();
-        this.ready(() =>{
-            this.newElement = new ElementUtils("newElement")
-            this.controllers();
-        })
-    }
-
-    controllers() {
-        this.newElement.onClick(p.toolbox.controller.addNewElement)
-    }
-    
-    addNewElement() {
-        if (p.toolbox.controller.active) {
-            p.elementInput.new();
-            p.elementInput.load();
-        }
-    }
-
-
-}
-;// CONCATENATED MODULE: ./src/assets/js/modules/Toolbox/Toolbox.js
-
-/*
- Handles the insertion of new elements
- the class could
- check the presence of the toolbox
- hide and show the toolbox from view
- on + element opens the popup for the new element
- on + bond opens the popup for the new bond
- instantiate the controllers
-
- */
-
-class Toolbox {
-
-    constructor() {
-        this.controller = new ControllerToolbox();
-    }
-}
 ;// CONCATENATED MODULE: ./src/assets/js/modules/Timeline/ControllerTimeline.js
 
 
@@ -209,7 +129,7 @@ class Toolbox {
 Imposta tutti i dati di configurazione in modo da avere tutto cio che serve
  alla stampa e all'utilizzo dei parametri altrove
 */
-class ControllerTimeline extends ControllerGlobal{
+class ControllerTimeline extends BaseController{
   constructor() {
     super();
     this.ready(()=>{
@@ -223,7 +143,7 @@ class ControllerTimeline extends ControllerGlobal{
     this.timeline.onChange(() => {
       if (p.timeline.controller.active) {
         p.time.set(parseInt(p.timeline.controller.timeline.val()));
-        Timeline_Timeline.draw();
+        Timeline.draw();
         p.canvas.draw();
       }
     })
@@ -234,7 +154,7 @@ class ControllerTimeline extends ControllerGlobal{
 
 
 
-class Timeline_Timeline {
+class Timeline {
     constructor() {
         this.controller = new ControllerTimeline();
     }
@@ -351,6 +271,52 @@ class TypeX {
 	}
 }
 
+;// CONCATENATED MODULE: ./src/assets/js/models/Settings.model.js
+
+
+
+
+/**
+ * @param {string} bgImage
+ * @param {string} timeType
+ * @param {TimeX} length
+ * @param {Array} tags
+ * @param {TypeX} description
+ * @param {TypeX} name
+ */
+class SettingsModel {
+    
+    constructor() {
+        this.name = '';
+        this.timeType = '';
+        this.length = new TimeX();
+        this.tags = [];
+        this.description = new TypeX();
+        this.bgImage = new TypeX();
+    }
+
+    new() {
+        let T = p.time;
+        this.name = "New Project";
+        this.timeType = 'episode';
+        this.length.set(10);
+        this.tags = [];
+        this.description.set("", T);
+        this.bgImage.set("", T);
+    }
+
+    load(settings) {   
+        this.name = settings.name
+        this.timeType = settings.timeType
+        Object.assign(this.length, settings.length)
+        Object.assign(this.tags, settings.tags)
+        Object.assign(this.description, settings.description)
+        Object.assign(this.bgImage, settings.bgImage)
+    }
+
+}
+
+
 ;// CONCATENATED MODULE: ./src/assets/js/modules/Focus/Focus.js
 
 
@@ -383,100 +349,65 @@ class Focus {
     static updateControllers() {
         switch (Focus.get()) {
             case 'main':
-                p.toolbox.controller.enable();
+                p.toolbox.enable();
                 p.settings.disable();
                 break;
             case 'element':
-                p.toolbox.controller.enable();
+                p.toolbox.enable();
                 p.settings.disable();
                 break;
             case 'settings':
-                p.toolbox.controller.disable();
+                p.toolbox.disable();
                 p.settings.enable();
                 break;
             case 'menu':
-                p.toolbox.controller.disable();
+                p.toolbox.disable();
                 p.settings.disable();
-                p.menu.controller.enable();
+                p.menu.enable();
                 break;
 
         }
     }
 
 }
-;// CONCATENATED MODULE: ./src/assets/js/models/Settings.model.js
-
-
-
-
-
-class SettingsModel {
-    
-    constructor() {
-        this.name;
-        this.length = new TimeX();
-        this.timeType;
-        this.tags;
-        this.description = new TypeX();
-        this.bgImage = new TypeX();
-    }
-
-    new() {
-        let T = p.time;
-        this.name = "New Project";
-        this.length.set(10);
-        this.timeType = 'episode';
-        this.tags = [];
-        this.description.set("", T);
-        this.bgImage.set("", T);
-    }
-
-    load() {
-        
-    }
-
-}
-
-
 ;// CONCATENATED MODULE: ./src/assets/js/utils/Utils.js
 class Utils {
-    el;
     
     constructor(id = "") {
         if (id !== "") {
-            this._el = Utils.byID(id)
+            this.el = Utils.byID(id)
         }
     }
 
     show() {
-        this._el.style.display = "block"
+        this.el.style.display = "block"
     }
 
     hide() { 
-        this._el.style.display = "none"
+        this.el.style.display = "none"
     }
 
     ready(callback) {
-        this._el.addEventListener('load', callback);
+        this.el.addEventListener('load', callback);
     }
 
     /** Adds an onClick event to the main element of the class, if specified */
     onClick(callback) {
-        this._el.addEventListener('click',callback);
+        this.el.addEventListener('click',callback);
     }
     
     onChange(callback) {
-        this._el.addEventListener('change',callback);
+        this.el.addEventListener('change',callback);
     }
 
     focus() {
-        this._el.focus()
+        this.el.focus()
     }
 
     val(value = null) {
         if (value === null) 
-            return this._el.value
-            this._el.value = value
+            return this.el.value
+            this.el.value = value
     }
 
 
@@ -506,29 +437,228 @@ class BaseView {
 
 
 
+
+
 /**
- * @param {Utils} boxInfo 
- * @param {Utils} infoLength 
- * @param {Utils} infoName 
- * @param {Utils} infoDescription 
- * @param {Utils} infoImg 
+ * @param {Utils} settings 
+ * @param {Utils} settingsLength 
+ * @param {Utils} settingsName 
+ * @param {Utils} settingsDescription 
+ * @param {Utils} settingsImg 
+ * @param {Utils} settingsSave 
+ * @param {Utils} settingsExit 
  */
 class SettingsView extends BaseView {
+
+    /** Set up the class, listing the elements that will have interaction once binded */
+        constructor() {
+        super()
+        this._selectors = {id:[
+            "settings",
+            "settingsName",
+            "settingsLength",
+            "settingsDescription",
+            "settingsImg",
+            "settingsSave",
+            "settingsExit",
+        ]}
+    }
+
+    
+    /** Prints the loaded data of an existing project
+     * @param {SettingsModel} Model 
+     */
+    load(Model) {
+        this.settingsName.val(Model.name)
+        this.settingsLength.val(Model.length.get(p.time))
+        this.settingsDescription.val(Model.description.get(p.time))
+        this.settingsImg.val(Model.bgImage.get(p.time))
+    }
+}
+
+;// CONCATENATED MODULE: ./src/assets/js/models/Menu.model.js
+
+
+/** Handles the interactions with the main menu */
+class MenuModel {
+
+    constructor() {
+    }
+
+
+}
+;// CONCATENATED MODULE: ./src/assets/js/views/Menu.view.js
+
+
+
+
+/**
+ * @param {Utils} menu 
+ * @param {Utils} menuNew 
+ * @param {Utils} menuList 
+ */
+class MenuView extends BaseView {
 
     /** Set up the class, listing the elements that will have interaction once binded */
     constructor() {
         super()
         this._selectors = {id:[
-            "boxInfo",
-            "infoLength",
-            "infoName",
-            "infoDescription",
-            "infoImg",
+            "menu",
+            "menuNew",
+            "menuList",
+        ]}
+    }
+
+
+    printList(list) {
+        let button, buttonID;
+        p.menu.View.menuList.el.innerHTML = ''
+        if (list) {
+            for (let UID in list) {
+                UID = parseInt(UID)
+                if (UID) {
+                    buttonID = 'load'+UID
+                    button = document.createElement('button');
+                    button.setAttribute('id', buttonID);
+                    button.setAttribute('type', 'button');
+                    button.setAttribute('value', UID);
+                    button.textContent = list[UID].settings.Model.name;
+        
+                    p.menu.View.menuList.el.appendChild(button)
+                    p.menu.View[buttonID] = new Utils(buttonID)
+                    p.menu.View[buttonID].onClick(()=>{Project.open(UID)})
+                }
+            }   
+        }
+    }
+}
+
+;// CONCATENATED MODULE: ./src/assets/js/utils/Storage.js
+class Storage {
+    static getList() {
+        let json = localStorage.getItem('projects') ?? '{}'
+        return JSON.parse(json)
+    }
+
+    static save(UID, data) {
+        let projects = Storage.getList()
+        projects[parseInt(UID)] = data
+        projects = JSON.stringify(projects)
+        localStorage.setItem('projects', projects) 
+    }
+
+    static getProject(UID) {
+        let list = Storage.getList()
+        return list[UID] ?? false
+    }
+}
+;// CONCATENATED MODULE: ./src/assets/js/controllers/Menu.controller.js
+
+
+
+
+
+
+/** Handles the interactions with the main menu */
+class Menu extends BaseController {
+
+    constructor() {
+        super();
+        this.Model = new MenuModel()
+        this.View = new MenuView()
+    }
+
+    static bind() {
+        p.menu.View.linkSelectors()
+        p.menu.View.menuNew.onClick(Project.new);
+    }
+
+
+     /** Shows the menu of the app */
+     static show() {
+        // Reads and displays a list of the existing projects 
+        let projects = Storage.getList(); 
+        p.menu.View.printList(projects)
+        p.menu.View.menu.show()
+    }
+
+
+
+
+
+}
+;// CONCATENATED MODULE: ./src/assets/js/views/Toolbox.view.js
+
+
+
+/**
+ * @param {Utils} toolbox 
+ * @param {Utils} newElement 
+ * @param {Utils} newBond 
+ */
+class ToolboxView extends BaseView {
+
+    /** Set up the class, listing the elements that will have interaction once binded */
+    constructor() {
+        super()
+        this._selectors = {id:[
+            "toolbox",
+            "newElement",
+            "newBond",
         ]}
     }
 }
 
+;// CONCATENATED MODULE: ./src/assets/js/controllers/Toolbox.controller.js
+
+
+
+
+
+class Toolbox extends BaseController{
+    constructor() {
+        super()
+        this.View = new ToolboxView()
+    }
+    
+    static bind() {
+        p.toolbox.View.linkSelectors()
+        p.toolbox.View.newElement.onClick(Toolbox.addNewElement)
+    }
+    
+    static addNewElement() {
+        if (p.toolbox.active) {
+            p.elementInput.new();
+            p.elementInput.load();
+        }
+    }
+
+
+
+
+    
+    /** Load the existing projects from local storage */
+    static readFromMemory() {
+        return localStorage.getItem('projects');
+    }
+
+    /** Shows the menu of the app */
+    /* static show() {
+        // Reads and displays a list of the existing projects 
+        let projects = Storage.getList()
+        if (projects) {
+            
+        }
+    } */
+}
 ;// CONCATENATED MODULE: ./src/assets/js/controllers/Settings.controller.js
+
+
+
+
+
+
+
 
 
 
@@ -545,9 +675,16 @@ class SettingsView extends BaseView {
  * load() - opens an existing project and loads it in the page
  * unload() - closes a project
  * WIP
+ * 
+ * 
+ * @param {string} bgImage
+ * @param {string} timeType
+ * @param {TimeX} length
+ * @param {Array} tags
+ * @param {TypeX} description
+ * @param {TypeX} name
  */
-
-class Settings extends ControllerGlobal {
+class Settings extends BaseController {
 
     constructor() {
         super()
@@ -559,14 +696,30 @@ class Settings extends ControllerGlobal {
     /** Binds the initial events and selectors when the page is fully loaded */
     static bind() {
         p.settings.View.linkSelectors()
-        p.settings.View.infoLength.onChange(Settings.changedLenght);
+        p.settings.View.settingsName.onChange(Settings.changedName)
+        p.settings.View.settingsLength.onChange(Settings.changedLenght)
+        p.settings.View.settingsDescription.onChange(Settings.changedDescription)
+        p.settings.View.settingsSave.onClick(Settings.save)
+        p.settings.View.settingsExit.onClick(Settings.exit)
+    }
+
+    static changedName() {
+        if (p.settings.active) {
+            p.settings.name = p.settings.View.settingsName.val()
+        }
     }
     
+    static changedDescription() {
+        if (p.settings.active) {
+            p.settings.description.set(p.settings.View.settingsDescription.val()) 
+        }
+    }
+    
+
     /** when the project lenght web element is changed, updates the project data and pushes back if the world time is above the new max */
     static changedLenght() {
-        if (p.settings.controller.active) {
-            p.settings.controller.infoLength.val()
-            p.settings.length.set(parseInt(this.infoLength.val()))
+        if (p.settings.active) {
+            p.settings.length.set(parseInt(p.settings.View.settingsLength.val()))
             if (p.time.get() > p.settings.length.get()) {
                 p.time.set(p.settings.length.get());
             }
@@ -580,28 +733,81 @@ class Settings extends ControllerGlobal {
     }
 
     /** Loads project settings of an existing project */
-    load() {
-        this.Model.load();
+    load(settings) {
+        this.Model.load(settings.Model);
+        this.View.load(this.Model)
+        delete settings.Model
+        delete settings.View
+        Object.assign(this,settings)
     }
 
     /** Opens the settings tab */
     open() {
         /** Handles the drawing of the project settings */
         let T = p.time;
-        this.View.infoName.val(this.name);
-        this.View.infoLength.val(this.length.get());
-        this.View.infoDescription.val(this.description.get(T));
-        this.View.infoImg.val(this.bgImage.get(T));
+        this.View.settingsName.val(this.name);
+        this.View.settingsLength.val(this.length.get());
+        this.View.settingsDescription.val(this.description.get(T));
+        this.View.settingsImg.val(this.bgImage.get(T));
         
-        this.View.boxInfo.show()
+        Settings.show()
         Focus.set('settings');
     }
 
     /** Closes the settings tab */
     static close() {
-        p.settings.View.boxInfo.hide()
+        Settings.hide()
         Focus.set('main');
     }
+
+    static save() {
+
+        // Assign a new UID if the project is new
+        if (p.UID == 0) {
+            let projects = Storage.getList()
+            p.UID = Object.keys(projects).length + 1
+        }
+
+        let save = {
+            settings: p.settings,
+            project: p
+        }
+
+        Storage.save(p.UID,save)
+        localStorage.setItem(p.UID,save)
+        /// MODEL SAVE
+        /**
+         * saving consists of converting the whole project data into a json an saving it in local storage
+         * the structure is gonna be the following:
+            {p.PUID:{settings: p.settings, project:{ the minimum amount of data needed to recreate the whole structure }},}
+
+            PUID (project unique ID) is a local index inaccessible by the user to differentiate multiple projects 
+         * 
+         * 
+        */
+
+    }
+
+    /** Exit the current project and goes back to menu */
+    static exit() {
+        /// MODEL SAVE
+
+    
+        Settings.hide()
+        Toolbox.hide()
+        Timeline.hide()
+        Menu.show()
+        Focus.set('menu');
+   
+    }
+
+
+
+
+
+
+
+    
 }
 ;// CONCATENATED MODULE: ./src/assets/js/modules/ImageLoader/ImageLoader.js
 
@@ -646,7 +852,7 @@ class ImageLoader {
 
 
 
-class ElementInputController extends ControllerGlobal{
+class ElementInputController extends BaseController{
     constructor() {
         super();
         this.ready(()=>{
@@ -745,14 +951,14 @@ class Keyboard {
             case 'ArrowLeft':
                 if (p.time.get() > 0) {
                     p.time.set(p.time.get() - 1);
-                    Timeline_Timeline.draw();
+                    Timeline.draw();
                     p.canvas.draw();
                 }
                 break;
             case 'ArrowRight':
                 if (p.time.get() < p.settings.length.get()) {
                     p.time.set(p.time.get() + 1);
-                    Timeline_Timeline.draw();
+                    Timeline.draw();
                     p.canvas.draw();
                 }
                 break;
@@ -1105,14 +1311,16 @@ class Canvas {
 
 
 
+
 class Project {
+    UID;
     constructor() {
         this.time = new TimeX();
         this.projectView;
         
         this.menu = new Menu();
         this.toolbox = new Toolbox();
-        this.timeline = new Timeline_Timeline();
+        this.timeline = new Timeline();
         this.settings = new Settings();
         this.keyboard = new Keyboard();
         this.focus = new Focus();
@@ -1127,27 +1335,46 @@ class Project {
         this.bondInput;
     }
     
-    new() {
-        this.time.set(1);
-        // Fill all global project variables with newly created data
-       
-        this.settings.new();
-        this.projectView = this.createNewProjectView();
+    /** Initiate a new project */
+    static new() {
+        p.UID = 0   // by default a new project is set to 0 so that during the first save a new value is created
+        p.time.set(1);
+        p.settings.new();
+        p.projectView = p.createNewProjectView();
 
-        this.canvas.loadProject()  // for now it is assumed this works on a single constant project
-        this.imageLoader.new()
-        this.elements = [null];
-        this.bonds = [];
+        p.imageLoader.new()
+        p.elements = [null];
+        p.bonds = [];
+        p.canvas.loadProject()  // for now it is assumed this works on a single constant project
         //this.bondInput = new BondInput();
 
         Focus.set('main')
         Menu.hide()
-        Timeline_Timeline.draw()
-        Timeline_Timeline.show()
+        Toolbox.show()
+        Timeline.draw()
+        Timeline.show()
     }
 
-    open(projectData) {
+    static open(UID) {
+        let projectData = Storage.getProject(UID)
 
+        p.UID = UID
+        p.time.set(1);
+        p.settings.load(projectData.settings)
+
+        p.projectView = p.createNewProjectView();
+
+        p.imageLoader.new()
+        p.elements = projectData.project.elements;
+        p.bonds = projectData.project.bonds;
+        p.canvas.loadProject()  // for now it is assumed this works on a single constant project
+        //this.bondInput = new BondInput();
+
+        Focus.set('main')
+        Menu.hide()
+        Toolbox.show()
+        Timeline.draw()
+        Timeline.show()
     }
 
     createNewProjectSettings() {
@@ -1166,7 +1393,9 @@ class Project {
 
     /* Sets up all the controllers and the elements of the project */
     setUp() {
+        Menu.bind()
         Settings.bind()
+        Toolbox.bind()
     }
 
     /** Starts the engine */

@@ -1,9 +1,9 @@
-import ControllerGlobal from "../Controllers/ControllerGlobal";
+import BaseController from "../Controllers/BaseController";
 import EU from "../Utils/ElementUtils";
 import { p } from "../../Project";
 import ImageLoader from "../ImageLoader/ImageLoader";
 
-export default class ElementInputController extends ControllerGlobal{
+export default class ElementInputController extends BaseController{
     constructor() {
         super();
         this.ready(()=>{

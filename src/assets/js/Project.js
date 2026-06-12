@@ -1,6 +1,4 @@
 import TimeX from "./TimeX";
-import Menu from "./modules/Menu/Menu";
-import Toolbox from "./modules/Toolbox/Toolbox";
 import Timeline from "./modules/Timeline/Timeline";
 import Keyboard from "./modules/Keyboard/Keyboard";
 import Focus from "./modules/Focus/Focus";
@@ -9,8 +7,12 @@ import ElementInput from "./modules/Entities/ElementInput";
 import Element from "./modules/Entities/Element";
 import ImageLoader from "./modules/ImageLoader/ImageLoader";
 import Settings from "./controllers/Settings.controller";
+import Toolbox from "./controllers/Toolbox.controller";
+import Menu from "./controllers/Menu.controller";
+import Storage from "./utils/Storage";
 
 class Project {
+    UID;
     constructor() {
         this.time = new TimeX();
         this.projectView;
@@ -32,27 +34,46 @@ class Project {
         this.bondInput;
     }
     
-    new() {
-        this.time.set(1);
-        // Fill all global project variables with newly created data
-       
-        this.settings.new();
-        this.projectView = this.createNewProjectView();
+    /** Initiate a new project */
+    static new() {
+        p.UID = 0   // by default a new project is set to 0 so that during the first save a new value is created
+        p.time.set(1);
+        p.settings.new();
+        p.projectView = p.createNewProjectView();
 
-        this.canvas.loadProject()  // for now it is assumed this works on a single constant project
-        this.imageLoader.new()
-        this.elements = [null];
-        this.bonds = [];
+        p.imageLoader.new()
+        p.elements = [null];
+        p.bonds = [];
+        p.canvas.loadProject()  // for now it is assumed this works on a single constant project
         //this.bondInput = new BondInput();
 
         Focus.set('main')
         Menu.hide()
+        Toolbox.show()
         Timeline.draw()
         Timeline.show()
     }
 
-    open(projectData) {
+    static open(UID) {
+        let projectData = Storage.getProject(UID)
 
+        p.UID = UID
+        p.time.set(1);
+        p.settings.load(projectData.settings)
+
+        p.projectView = p.createNewProjectView();
+
+        p.imageLoader.new()
+        p.elements = projectData.project.elements;
+        p.bonds = projectData.project.bonds;
+        p.canvas.loadProject()  // for now it is assumed this works on a single constant project
+        //this.bondInput = new BondInput();
+
+        Focus.set('main')
+        Menu.hide()
+        Toolbox.show()
+        Timeline.draw()
+        Timeline.show()
     }
 
     createNewProjectSettings() {
@@ -71,7 +92,9 @@ class Project {
 
     /* Sets up all the controllers and the elements of the project */
     setUp() {
+        Menu.bind()
         Settings.bind()
+        Toolbox.bind()
     }
 
     /** Starts the engine */

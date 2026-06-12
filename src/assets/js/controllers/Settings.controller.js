@@ -1,8 +1,15 @@
 import SettingsModel from "../models/Settings.model";
-import ControllerGlobal from "../modules/Controllers/ControllerGlobal";
+import BaseController from "../modules/Controllers/BaseController";
 import Focus from "../modules/Focus/Focus";
 import SettingsView from "../views/Settings.view";
 import { p } from "../Project";
+import Timeline from "../modules/Timeline/Timeline";
+import Menu from "./Menu.controller";
+import MenuModel from "../models/Menu.model";
+import Storage from "../utils/Storage";
+import Toolbox from "./Toolbox.controller";
+import TypeX from "../TypeX";
+import TimeX from "../TimeX";
 
 
 /**
@@ -14,9 +21,16 @@ import { p } from "../Project";
  * load() - opens an existing project and loads it in the page
  * unload() - closes a project
  * WIP
+ * 
+ * 
+ * @param {string} bgImage
+ * @param {string} timeType
+ * @param {TimeX} length
+ * @param {Array} tags
+ * @param {TypeX} description
+ * @param {TypeX} name
  */
-
-export default class Settings extends ControllerGlobal {
+export default class Settings extends BaseController {
 
     constructor() {
         super()
@@ -28,14 +42,30 @@ export default class Settings extends ControllerGlobal {
     /** Binds the initial events and selectors when the page is fully loaded */
     static bind() {
         p.settings.View.linkSelectors()
-        p.settings.View.infoLength.onChange(Settings.changedLenght);
+        p.settings.View.settingsName.onChange(Settings.changedName)
+        p.settings.View.settingsLength.onChange(Settings.changedLenght)
+        p.settings.View.settingsDescription.onChange(Settings.changedDescription)
+        p.settings.View.settingsSave.onClick(Settings.save)
+        p.settings.View.settingsExit.onClick(Settings.exit)
+    }
+
+    static changedName() {
+        if (p.settings.active) {
+            p.settings.name = p.settings.View.settingsName.val()
+        }
     }
     
+    static changedDescription() {
+        if (p.settings.active) {
+            p.settings.description.set(p.settings.View.settingsDescription.val()) 
+        }
+    }
+    
+
     /** when the project lenght web element is changed, updates the project data and pushes back if the world time is above the new max */
     static changedLenght() {
-        if (p.settings.controller.active) {
-            p.settings.controller.infoLength.val()
-            p.settings.length.set(parseInt(this.infoLength.val()))
+        if (p.settings.active) {
+            p.settings.length.set(parseInt(p.settings.View.settingsLength.val()))
             if (p.time.get() > p.settings.length.get()) {
                 p.time.set(p.settings.length.get());
             }
@@ -49,26 +79,79 @@ export default class Settings extends ControllerGlobal {
     }
 
     /** Loads project settings of an existing project */
-    load() {
-        this.Model.load();
+    load(settings) {
+        this.Model.load(settings.Model);
+        this.View.load(this.Model)
+        delete settings.Model
+        delete settings.View
+        Object.assign(this,settings)
     }
 
     /** Opens the settings tab */
     open() {
         /** Handles the drawing of the project settings */
         let T = p.time;
-        this.View.infoName.val(this.name);
-        this.View.infoLength.val(this.length.get());
-        this.View.infoDescription.val(this.description.get(T));
-        this.View.infoImg.val(this.bgImage.get(T));
+        this.View.settingsName.val(this.name);
+        this.View.settingsLength.val(this.length.get());
+        this.View.settingsDescription.val(this.description.get(T));
+        this.View.settingsImg.val(this.bgImage.get(T));
         
-        this.View.boxInfo.show()
+        Settings.show()
         Focus.set('settings');
     }
 
     /** Closes the settings tab */
     static close() {
-        p.settings.View.boxInfo.hide()
+        Settings.hide()
         Focus.set('main');
     }
+
+    static save() {
+
+        // Assign a new UID if the project is new
+        if (p.UID == 0) {
+            let projects = Storage.getList()
+            p.UID = Object.keys(projects).length + 1
+        }
+
+        let save = {
+            settings: p.settings,
+            project: p
+        }
+
+        Storage.save(p.UID,save)
+        localStorage.setItem(p.UID,save)
+        /// MODEL SAVE
+        /**
+         * saving consists of converting the whole project data into a json an saving it in local storage
+         * the structure is gonna be the following:
+            {p.PUID:{settings: p.settings, project:{ the minimum amount of data needed to recreate the whole structure }},}
+
+            PUID (project unique ID) is a local index inaccessible by the user to differentiate multiple projects 
+         * 
+         * 
+        */
+
+    }
+
+    /** Exit the current project and goes back to menu */
+    static exit() {
+        /// MODEL SAVE
+
+    
+        Settings.hide()
+        Toolbox.hide()
+        Timeline.hide()
+        Menu.show()
+        Focus.set('menu');
+   
+    }
+
+
+
+
+
+
+
+    
 }
