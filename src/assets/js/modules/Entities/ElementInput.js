@@ -49,10 +49,10 @@ import Focus from "../Focus/Focus";
     unload() {
         this.controller.View.boxInputElement.hide()
         Focus.set('main');
-        if (this.isNewElement)
+        if (this.isNewElement) {
             p.canvas.addElement(this);
-            this.isNewElement = false
-        //refresh
+            this.isNewElement = false;
+        }
     }
 
     /** Writes the variables from the data into the web page */

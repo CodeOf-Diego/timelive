@@ -86,6 +86,9 @@ export default class TypeX {
 
 	/* Duplicates the data and returns a copy */
 	duplicate() {
-		return Object.assign(Object.create(Object.getPrototypeOf(this)), this);
+		const copy = new TypeX();
+		copy.regions = this.regions;
+		Object.keys(this.data).forEach(k => { copy.data[k] = this.data[k]; });
+		return copy;
 	}
 }

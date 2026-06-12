@@ -9,13 +9,19 @@ export default class Canvas {
     
     /** When opening an existing or a new project binds all the CanvasElements to each respective element */
     loadProject() {
-        this.cElements = new CanvasElements()
+        document.querySelector('.container').querySelectorAll('.element').forEach(el => el.remove());
+        this.cElements = new CanvasElements();
+        p.elements.forEach((entity, idx) => {
+            if (entity === null) return;
+            CanvasElements.add({ ID: idx });
+        });
+        this.draw();
     }
 
 
     draw() {
-        //redraw graph with the new element
         this.cElements.update();
+        CanvasElements.updateBonds();
     }
 
 
