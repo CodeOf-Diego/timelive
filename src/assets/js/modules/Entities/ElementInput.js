@@ -1,4 +1,4 @@
-import Element from "./Element";
+import Entity from "./Entity";
 import ElementInputController from "../../controllers/ElementInput.controller";
 import { p } from "../../Project";
 import Focus from "../Focus/Focus";
@@ -6,7 +6,7 @@ import Focus from "../Focus/Focus";
 /*
  The class handles the creation of an element and it's interaction with the input box
  */
- export default class ElementInput extends Element{
+ export default class ElementInput extends Entity {
 
     constructor() {
         super();
@@ -82,7 +82,7 @@ import Focus from "../Focus/Focus";
         let T = p.time;
         this.isNewElement = this.ID === 0;
         if(this.ID === 0) {
-            let newElement = new Element();
+            let newElement = new Entity();
             newElement.setName(this.getName(T),T);
             newElement.setDescription(this.getDescription(T),T);
             newElement.setStart(this.getStart(T),T);

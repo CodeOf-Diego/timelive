@@ -3,7 +3,9 @@ import Keyboard from "./modules/Keyboard/Keyboard";
 import Focus from "./modules/Focus/Focus";
 import Canvas from "./modules/Canvas/Canvas";
 import ElementInput from "./modules/Entities/ElementInput";
-import Element from "./modules/Entities/Element";
+import Entity from "./modules/Entities/Entity";
+import StoryEvent from "./modules/Entities/StoryEvent";
+import Relation from "./modules/Entities/Relation";
 import ImageLoader from "./modules/ImageLoader/ImageLoader";
 import Menu from "./controllers/Menu.controller";
 import Settings from "./controllers/Settings.controller";
@@ -27,11 +29,14 @@ class Project {
         this.imageLoader = new ImageLoader();
         this.canvas = new Canvas();
         
-        /** @type {Element[]} */
+        /** @type {Entity[]} */
         this.elements;
         this.elementInput = new ElementInput();
-        
+
+        /** @type {Relation[]} */
         this.bonds;
+        /** @type {StoryEvent[]} */
+        this.events;
         this.bondInput;
     }
     
@@ -45,6 +50,7 @@ class Project {
         p.imageLoader.new()
         p.elements = [null];
         p.bonds = [];
+        p.events = [];
         p.canvas.loadProject()  // for now it is assumed this works on a single constant project
         //this.bondInput = new BondInput();
 
@@ -65,8 +71,12 @@ class Project {
         p.projectView = p.createNewProjectView();
 
         p.imageLoader.new()
-        p.elements = projectData.project.elements;
-        p.bonds = projectData.project.bonds;
+        p.elements = (projectData.project.elements ?? [null])
+            .map(el => el === null ? null : Entity.fromJSON(el));
+        p.bonds = (projectData.project.bonds ?? [])
+            .map(b => Relation.fromJSON(b));
+        p.events = (projectData.project.events ?? [])
+            .map(ev => StoryEvent.fromJSON(ev));
         p.canvas.loadProject()  // for now it is assumed this works on a single constant project
         //this.bondInput = new BondInput();
 

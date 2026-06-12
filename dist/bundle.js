@@ -710,57 +710,66 @@ class Keyboard {
     }
   }
 }
-class Element {
+class Entity {
   constructor() {
-    this.ID;
+    this.ID = null;
+    this.type = "person";
     this.name = new TypeX();
     this.description = new TypeX();
     this.img = new TypeX();
     this.start = new TypeX();
     this.end = new TypeX();
   }
-  /* Set the name attribute */
+  setType(type) {
+    this.type = type;
+  }
+  getType() {
+    return this.type;
+  }
   setName(name, timeX) {
     this.name.set(name, timeX);
   }
-  /* Get the name attribute */
   getName(timeX) {
     return this.name.get(timeX);
   }
-  /* Set the description attribute */
   setDescription(description, timeX) {
     this.description.set(description, timeX);
   }
-  /* Get the description attribute */
   getDescription(timeX) {
     return this.description.get(timeX);
   }
-  /* Set the img attribute */
   setImg(img, timeX) {
     this.img.set(img, timeX);
   }
-  /* Get the img attribute */
   getImg(timeX) {
     return this.img.get(timeX);
   }
-  /* Set the start attribute */
   setStart(start, timeX) {
     this.start.set(start, timeX);
   }
-  /* Get the start attribute */
   getStart(timeX) {
     return this.start.get(timeX);
   }
-  /* Set the end attribute */
   setEnd(end, timeX) {
     this.end.set(end, timeX);
   }
-  /* Get the end attribute */
   getEnd(timeX) {
     return this.end.get(timeX);
   }
+  static fromJSON(raw) {
+    if (!raw) return null;
+    const e = new Entity();
+    e.ID = raw.ID;
+    e.type = raw.type ?? "person";
+    Object.assign(e.name, raw.name);
+    Object.assign(e.description, raw.description);
+    Object.assign(e.img, raw.img);
+    Object.assign(e.start, raw.start);
+    Object.assign(e.end, raw.end);
+    return e;
+  }
 }
-class ElementInput extends Element {
+class ElementInput extends Entity {
   constructor() {
     super();
     this.controller = new ElementInputController();
@@ -826,7 +835,7 @@ class ElementInput extends Element {
     let T = p.time;
     this.isNewElement = this.ID === 0;
     if (this.ID === 0) {
-      let newElement = new Element();
+      let newElement = new Entity();
       newElement.setName(this.getName(T), T);
       newElement.setDescription(this.getDescription(T), T);
       newElement.setStart(this.getStart(T), T);
@@ -932,6 +941,57 @@ class Canvas {
     this.draw();
   }
 }
+class StoryEvent {
+  constructor() {
+    this.id = null;
+    this.narrativeTime = 0;
+    this.chronologicalTime = null;
+    this.type = "";
+    this.description = "";
+    this.participants = [];
+  }
+  addParticipant(entityId, role) {
+    this.participants.push({ entityId, role });
+  }
+  removeParticipant(entityId) {
+    this.participants = this.participants.filter((p2) => p2.entityId !== entityId);
+  }
+  getParticipantsByRole(role) {
+    return this.participants.filter((p2) => p2.role === role);
+  }
+  /** All events where a given entity participates (any role) */
+  static forEntity(events, entityId) {
+    return events.filter((ev) => ev.participants.some((p2) => p2.entityId === entityId));
+  }
+  static fromJSON(raw) {
+    const ev = new StoryEvent();
+    Object.assign(ev, raw);
+    return ev;
+  }
+}
+class Relation {
+  constructor() {
+    this.id = null;
+    this.type = "";
+    this.from = null;
+    this.to = null;
+    this.label = new TypeX();
+    this.start = new TypeX();
+    this.end = new TypeX();
+  }
+  static fromJSON(raw) {
+    if (!raw) return null;
+    const r = new Relation();
+    r.id = raw.id;
+    r.type = raw.type;
+    r.from = raw.from;
+    r.to = raw.to;
+    Object.assign(r.label, raw.label);
+    Object.assign(r.start, raw.start);
+    Object.assign(r.end, raw.end);
+    return r;
+  }
+}
 class Project {
   constructor() {
     __publicField(this, "UID");
@@ -948,6 +1008,7 @@ class Project {
     this.elements;
     this.elementInput = new ElementInput();
     this.bonds;
+    this.events;
     this.bondInput;
   }
   /** Initiate a new project */
@@ -959,6 +1020,7 @@ class Project {
     p.imageLoader.new();
     p.elements = [null];
     p.bonds = [];
+    p.events = [];
     p.canvas.loadProject();
     Focus.set("main");
     Menu.hide();
@@ -973,8 +1035,9 @@ class Project {
     p.settings.load(projectData.settings);
     p.projectView = p.createNewProjectView();
     p.imageLoader.new();
-    p.elements = projectData.project.elements;
-    p.bonds = projectData.project.bonds;
+    p.elements = (projectData.project.elements ?? [null]).map((el) => el === null ? null : Entity.fromJSON(el));
+    p.bonds = (projectData.project.bonds ?? []).map((b) => Relation.fromJSON(b));
+    p.events = (projectData.project.events ?? []).map((ev) => StoryEvent.fromJSON(ev));
     p.canvas.loadProject();
     Focus.set("main");
     Menu.hide();
