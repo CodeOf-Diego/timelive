@@ -164,10 +164,10 @@ class ElementUtils {
     }
   }
   show() {
-    this.el.style.display = "block";
+    this.el.classList.remove("hidden");
   }
   hide() {
-    this.el.style.display = "none";
+    this.el.classList.add("hidden");
   }
   ready(callback) {
     window.addEventListener("load", callback);
@@ -281,10 +281,10 @@ class Utils {
     }
   }
   show() {
-    this.el.style.display = "block";
+    this.el.classList.remove("hidden");
   }
   hide() {
-    this.el.style.display = "none";
+    this.el.classList.add("hidden");
   }
   ready(callback) {
     this.el.addEventListener("load", callback);
@@ -350,7 +350,10 @@ class TimelineView extends BaseView {
     super();
     this._selectors = { id: [
       "timeline",
-      "timelineContainer"
+      "timelineContainer",
+      "timelinePrev",
+      "timelineNext",
+      "timelineLabel"
     ] };
   }
 }
@@ -368,14 +371,31 @@ class Timeline extends BaseController {
         p.canvas.draw();
       }
     });
+    p.timeline.View.timelinePrev.onClick(() => {
+      if (p.timeline.active) Timeline.prev();
+    });
+    p.timeline.View.timelineNext.onClick(() => {
+      if (p.timeline.active) Timeline.next();
+    });
   }
   static draw() {
-    p.timeline.View.timeline.el.innerHTML = "";
-    let T = p.time;
-    for (let i = 0; i <= p.settings.length.get(); i++) {
-      p.timeline.View.timeline.el.appendChild(
-        new Option(i.toString(), i.toString(), false, T.get() === i)
-      );
+    const slider = p.timeline.View.timeline.el;
+    slider.max = p.settings.length.get();
+    slider.value = p.time.get();
+    p.timeline.View.timelineLabel.el.textContent = p.time.get();
+  }
+  static prev() {
+    if (p.time.get() > 0) {
+      p.time.set(p.time.get() - 1);
+      Timeline.draw();
+      p.canvas.draw();
+    }
+  }
+  static next() {
+    if (p.time.get() < p.settings.length.get()) {
+      p.time.set(p.time.get() + 1);
+      Timeline.draw();
+      p.canvas.draw();
     }
   }
   static show() {
@@ -462,7 +482,8 @@ class ToolboxView extends BaseView {
     this._selectors = { id: [
       "toolbox",
       "newElement",
-      "newBond"
+      "newBond",
+      "themeToggle"
     ] };
   }
 }
@@ -474,12 +495,20 @@ class Toolbox extends BaseController {
   static bind() {
     p.toolbox.View.linkSelectors();
     p.toolbox.View.newElement.onClick(Toolbox.addNewElement);
+    p.toolbox.View.themeToggle.onClick(Toolbox.toggleTheme);
+    const saved = localStorage.getItem("theme") ?? "dark";
+    document.documentElement.dataset.theme = saved;
   }
   static addNewElement() {
     if (p.toolbox.active) {
       p.elementInput.new();
       p.elementInput.load();
     }
+  }
+  static toggleTheme() {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("theme", next);
   }
 }
 class Settings extends BaseController {
@@ -676,18 +705,10 @@ class Keyboard {
         p.settings.open();
         break;
       case "ArrowLeft":
-        if (p.time.get() > 0) {
-          p.time.set(p.time.get() - 1);
-          Timeline.draw();
-          p.canvas.draw();
-        }
+        Timeline.prev();
         break;
       case "ArrowRight":
-        if (p.time.get() < p.settings.length.get()) {
-          p.time.set(p.time.get() + 1);
-          Timeline.draw();
-          p.canvas.draw();
-        }
+        Timeline.next();
         break;
     }
   }
@@ -708,6 +729,85 @@ class Keyboard {
         ElementInputController.onSave();
         break;
     }
+  }
+}
+const _CanvasElements = class _CanvasElements {
+  constructor() {
+    __privateAdd(this, _CanvasElements_instances);
+    this.pElements = p.elements;
+    this.elements = {};
+    document.querySelectorAll(".element").forEach((el) => {
+      this.elements[el.getAttribute("data-id")] = el;
+    });
+  }
+  update() {
+    for (let ID in this.elements) {
+      __privateMethod(this, _CanvasElements_instances, updateElement_fn).call(this, parseInt(ID));
+    }
+  }
+  static newPosition() {
+    let max = 0;
+    let found = false;
+    document.querySelectorAll(".element").forEach((el) => {
+      max = Math.max(max, el.offsetLeft + el.offsetWidth);
+      found = true;
+    });
+    return max + (found ? 20 : 40);
+  }
+  static add(elementInput) {
+    const left = _CanvasElements.newPosition();
+    const html = `
+        <div class="element" style="left:${left}px; top:40px" data-id="${elementInput.ID}">
+            <div class="element__img"></div>
+            <div class="name"></div>
+            <div class="description"></div>
+        </div>`;
+    document.querySelector(".container").insertAdjacentHTML("beforeend", html);
+    const el = document.querySelector(`.element[data-id="${elementInput.ID}"]`);
+    el.addEventListener("click", _CanvasElements.onClick);
+    p.canvas.cElements.elements[el.getAttribute("data-id")] = el;
+  }
+  static onClick(e) {
+    p.elementInput.open(parseInt(e.currentTarget.dataset["id"]));
+    p.elementInput.load();
+  }
+};
+_CanvasElements_instances = new WeakSet();
+updateElement_fn = function(ID) {
+  const T = p.time;
+  const el = this.elements[ID];
+  const entity = p.elements[ID];
+  const nameEl = el.querySelector(".name");
+  const descEl = el.querySelector(".description");
+  const imgEl = el.querySelector(".element__img");
+  if (nameEl.innerHTML !== entity.getName(T))
+    nameEl.innerHTML = entity.getName(T);
+  if (descEl.innerHTML !== entity.getDescription(T))
+    descEl.innerHTML = entity.getDescription(T);
+  const imgUrl = "url('" + entity.getImg(T) + "')";
+  if (imgEl.style.backgroundImage !== imgUrl)
+    imgEl.style.backgroundImage = imgUrl;
+  const start = entity.getStart(T);
+  const end = entity.getEnd(T);
+  const visible = start !== null && T.get() >= start && (end === null || end == 0 || T.get() <= end);
+  el.style.opacity = visible ? "1" : "0";
+  el.style.pointerEvents = visible ? "" : "none";
+};
+let CanvasElements = _CanvasElements;
+class Canvas {
+  constructor() {
+    this.separation = 40;
+  }
+  /** When opening an existing or a new project binds all the CanvasElements to each respective element */
+  loadProject() {
+    this.cElements = new CanvasElements();
+  }
+  draw() {
+    this.cElements.update();
+  }
+  addElement(elementInput) {
+    CanvasElements.add(elementInput);
+    this.draw();
   }
 }
 class Entity {
@@ -855,90 +955,6 @@ class ElementInput extends Entity {
       if (currElement.getImg(T) !== this.getImg(T))
         currElement.setImg(this.getImg(T), T);
     }
-  }
-}
-const _CanvasElements = class _CanvasElements {
-  /** Loads all the drawn elements into memory */
-  constructor() {
-    __privateAdd(this, _CanvasElements_instances);
-    this.pElements = p.elements;
-    this.elements = {};
-    document.querySelectorAll(".element").forEach((element) => {
-      this.elements[element.getAttribute("data-id")] = element;
-    });
-  }
-  /** Updates the graphical properties of the elements for the current Time */
-  update() {
-    for (let ID in this.elements) {
-      __privateMethod(this, _CanvasElements_instances, updateElement_fn).call(this, parseInt(ID));
-    }
-  }
-  /** Find positions of all currently placed elements and add offset for new position */
-  static newPosition() {
-    let found = false;
-    let container = document.querySelector(".container").getBoundingClientRect().left;
-    let max = container;
-    document.querySelectorAll(".element").forEach(function(element) {
-      let offsetLeft = element.getBoundingClientRect().left;
-      max = Math.max(max, offsetLeft);
-      found = true;
-    });
-    return max - container + (found ? p.canvas.separation : 0);
-  }
-  /** Adds an element to the list of drawn elements 
-   * this could probably be optimized by passing to react/vue/similar
-   * @param {ElementInput} elementInput
-  */
-  static add(elementInput) {
-    let style = 'style="left:' + _CanvasElements.newPosition().toString() + 'px"';
-    let html = `<div class="element"  ${style}
-        data-id="${elementInput.ID}" 
-        >
-            <div class="name"></div>                
-            <div class="description"></div>
-        </div>`;
-    document.querySelector(".container").innerHTML += html;
-    let element = document.querySelector('.element[data-id="' + elementInput.ID + '"]');
-    element.addEventListener("click", _CanvasElements.onClick);
-    p.canvas.cElements.elements[element.getAttribute("data-id")] = element;
-  }
-  static onClick(e) {
-    p.elementInput.open(parseInt(e.currentTarget.dataset["id"]));
-    p.elementInput.load();
-  }
-};
-_CanvasElements_instances = new WeakSet();
-/* Main element drawing function */
-updateElement_fn = function(ID) {
-  let T = p.time;
-  let element = this.elements[ID];
-  if (element.querySelector(".name").innerHTML !== p.elements[ID].getName(T)) {
-    element.querySelector(".name").innerHTML = p.elements[ID].getName(T);
-  }
-  if (element.querySelector(".description").innerHTML !== p.elements[ID].getDescription(T)) {
-    element.querySelector(".description").innerHTML = p.elements[ID].getDescription(T);
-  }
-  if (element.style.backgroundImage !== "url('" + p.elements[ID].getImg(T) + "')")
-    element.style.backgroundImage = "url('" + p.elements[ID].getImg(T) + "')";
-  let start = p.elements[ID].getStart(T);
-  let end = p.elements[ID].getEnd(T);
-  element.style.scale = start === null || T.get() < start || end !== null && end != 0 && T.get() > end ? "0" : "1";
-};
-let CanvasElements = _CanvasElements;
-class Canvas {
-  constructor() {
-    this.separation = 40;
-  }
-  /** When opening an existing or a new project binds all the CanvasElements to each respective element */
-  loadProject() {
-    this.cElements = new CanvasElements();
-  }
-  draw() {
-    this.cElements.update();
-  }
-  addElement(elementInput) {
-    CanvasElements.add(elementInput);
-    this.draw();
   }
 }
 class StoryEvent {

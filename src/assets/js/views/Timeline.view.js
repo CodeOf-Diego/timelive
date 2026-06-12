@@ -6,6 +6,9 @@ export default class TimelineView extends BaseView {
         this._selectors = {id: [
             "timeline",
             "timelineContainer",
+            "timelinePrev",
+            "timelineNext",
+            "timelineLabel",
         ]}
     }
 }

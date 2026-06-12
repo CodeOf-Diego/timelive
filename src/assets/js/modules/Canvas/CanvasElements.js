@@ -1,111 +1,72 @@
 import { p } from "../../Project";
-import ElementInput from "../Entities/ElementInput";
 
-/**
- * Class that connects the element to their corresponding 'DOM elements' and handles all the graphical updates
- */
 export default class CanvasElements {
-    
-    /** Loads all the drawn elements into memory */
+
     constructor() {
-        /* Search and loads in memory the DOM elements to be used later */
         this.pElements = p.elements;
         this.elements = {};
-        document.querySelectorAll('.element').forEach(element => {
-            this.elements[element.getAttribute('data-id')] = element;
+        document.querySelectorAll('.element').forEach(el => {
+            this.elements[el.getAttribute('data-id')] = el;
         });
     }
 
-    /** Updates the graphical properties of the elements for the current Time */
     update() {
-        
-        // loops all elements
-            // for each element check if in the new requested time there are difference
-                // in which case redraws the differences
-
-            for (let ID in this.elements) {
-//            this.elements.forEach((element, ID) => {
-                this.#updateElement(parseInt(ID))
-
+        for (let ID in this.elements) {
+            this.#updateElement(parseInt(ID))
         }
     }
 
-    /* Main element drawing function */
     #updateElement(ID) {
-        let T = p.time
+        const T = p.time;
+        const el = this.elements[ID];
+        const entity = p.elements[ID];
 
-        let element = this.elements[ID]
+        const nameEl = el.querySelector('.name');
+        const descEl = el.querySelector('.description');
+        const imgEl  = el.querySelector('.element__img');
 
-        // if the actual output of an element is different from the data corresponding the new time the element's attribute gets updated
-        
-        // image
-        
-        // title
-        if (element.querySelector('.name').innerHTML !== p.elements[ID].getName(T)) {
-            element.querySelector('.name').innerHTML = p.elements[ID].getName(T)
-        }
-        
-        //description
-        if (element.querySelector('.description').innerHTML !== p.elements[ID].getDescription(T)) {
-            element.querySelector('.description').innerHTML = p.elements[ID].getDescription(T)
-        }
+        if (nameEl.innerHTML !== entity.getName(T))
+            nameEl.innerHTML = entity.getName(T);
 
-        // image
-        if (element.style.backgroundImage !== "url('"+p.elements[ID].getImg(T)+"')")
-            element.style.backgroundImage = "url('"+p.elements[ID].getImg(T)+"')";
-        
+        if (descEl.innerHTML !== entity.getDescription(T))
+            descEl.innerHTML = entity.getDescription(T);
 
-        // shows the element only in the range of existence (possible performance improvements)
-        // not sure if start and end should be 1 dimensional, i reasoned on this 3 years ago
-        let start = p.elements[ID].getStart(T)
-        let end = p.elements[ID].getEnd(T)
-        element.style.scale = 
-            (start === null || T.get() < start) || 
-            (end !== null && end != 0 && T.get() > end) 
-        ? "0" : "1"
+        const imgUrl = "url('" + entity.getImg(T) + "')";
+        if (imgEl.style.backgroundImage !== imgUrl)
+            imgEl.style.backgroundImage = imgUrl;
 
+        const start = entity.getStart(T);
+        const end   = entity.getEnd(T);
+        const visible =
+            (start !== null && T.get() >= start) &&
+            (end === null || end == 0 || T.get() <= end);
+        el.style.opacity = visible ? '1' : '0';
+        el.style.pointerEvents = visible ? '' : 'none';
     }
 
-    /** Find positions of all currently placed elements and add offset for new position */
     static newPosition() {
-        let pos = [];
+        let max = 0;
         let found = false;
-        let container = document.querySelector('.container').getBoundingClientRect().left;
-        let max = container;
-        
-        document.querySelectorAll('.element').forEach(function(element) {
-            let offsetLeft = element.getBoundingClientRect().left;
-            max = Math.max(max, offsetLeft);
+        document.querySelectorAll('.element').forEach(el => {
+            max = Math.max(max, el.offsetLeft + el.offsetWidth);
             found = true;
-        });        
-
-
-    //        console.log(pos, container, max, found)
-        return max - container + (found ? p.canvas.separation : 0);
+        });
+        return max + (found ? 20 : 40);
     }
 
-
-    /** Adds an element to the list of drawn elements 
-     * this could probably be optimized by passing to react/vue/similar
-     * @param {ElementInput} elementInput
-    */
     static add(elementInput) {
-        let style = 'style="left:'+ CanvasElements.newPosition().toString() +'px"';
-        let html = `<div class="element"  ${style}
-        data-id="${elementInput.ID}" 
-        >
-            <div class="name"></div>                
+        const left = CanvasElements.newPosition();
+        const html = `
+        <div class="element" style="left:${left}px; top:40px" data-id="${elementInput.ID}">
+            <div class="element__img"></div>
+            <div class="name"></div>
             <div class="description"></div>
         </div>`;
-        document.querySelector('.container').innerHTML+= html 
-        
-        /** Finds the element for the just added html */
-        let element = document.querySelector('.element[data-id="'+elementInput.ID+'"]');
-        /** Makes the new component interactable */
-        element.addEventListener("click", CanvasElements.onClick); 
-        /** Adds the element for the new element in the known list */
-        p.canvas.cElements.elements[element.getAttribute('data-id')] = element;
+        document.querySelector('.container').insertAdjacentHTML('beforeend', html);
 
+        const el = document.querySelector(`.element[data-id="${elementInput.ID}"]`);
+        el.addEventListener('click', CanvasElements.onClick);
+        p.canvas.cElements.elements[el.getAttribute('data-id')] = el;
     }
 
     static onClick(e) {

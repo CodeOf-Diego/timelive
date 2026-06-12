@@ -63,20 +63,8 @@ export default class Keyboard {
             case 'Escape':
                 p.settings.open();
                 break;
-            case 'ArrowLeft':
-                if (p.time.get() > 0) {
-                    p.time.set(p.time.get() - 1);
-                    Timeline.draw();
-                    p.canvas.draw();
-                }
-                break;
-            case 'ArrowRight':
-                if (p.time.get() < p.settings.length.get()) {
-                    p.time.set(p.time.get() + 1);
-                    Timeline.draw();
-                    p.canvas.draw();
-                }
-                break;
+            case 'ArrowLeft':  Timeline.prev(); break;
+            case 'ArrowRight': Timeline.next(); break;
         }
     }
 

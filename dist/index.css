@@ -1,29 +1,464 @@
-.element {
-    margin: 80px;
-    width: 80px;
-    height: 80px;
-    background: lightblue;
-    transition: all .2s;
-    position: absolute;
-    
+/* ================================================================
+   DESIGN TOKENS
+   ================================================================ */
+:root {
+    /* Colors */
+    --bg:             #0e0e13;
+    --bg-surface:     #15151c;
+    --bg-elevated:    #1c1c26;
+    --bg-hover:       #26263400;
+    --border:         rgba(255, 255, 255, 0.07);
+    --text:           #e2e2f0;
+    --text-secondary: #6e6e90;
+    --text-muted:     #3a3a52;
+    --accent:         #7c6af5;
+    --accent-hover:   #9580ff;
+    --accent-dim:     rgba(124, 106, 245, 0.15);
+    --shadow:         rgba(0, 0, 0, 0.5);
+
+    /* Layout */
+    --toolbox-w:   54px;
+    --timeline-h:  58px;
+    --panel-w:     300px;
+
+    /* Shape */
+    --r-sm:  6px;
+    --r-md:  10px;
+    --r-lg:  16px;
+
+    /* Motion */
+    --ease: 160ms ease;
+}
+
+[data-theme="light"] {
+    --bg:             #f0f0f5;
+    --bg-surface:     #ffffff;
+    --bg-elevated:    #ffffff;
+    --bg-hover:       #e8e8f0;
+    --border:         rgba(0, 0, 0, 0.08);
+    --text:           #18182a;
+    --text-secondary: #55557a;
+    --text-muted:     #aaaacc;
+    --accent:         #6c5ce7;
+    --accent-hover:   #5a4bd1;
+    --accent-dim:     rgba(108, 92, 231, 0.12);
+    --shadow:         rgba(0, 0, 0, 0.12);
+}
+
+/* ================================================================
+   RESET
+   ================================================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+button { font: inherit; cursor: pointer; border: none; background: none; }
+input  { font: inherit; }
+
+/* ================================================================
+   APP GRID
+   ================================================================ */
+body {
+    font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    background: var(--bg);
+    color: var(--text);
+    display: grid;
+    grid-template-columns: var(--toolbox-w) 1fr;
+    grid-template-rows: 1fr var(--timeline-h);
+    grid-template-areas:
+        "toolbox canvas"
+        "toolbox timeline";
+}
+
+/* ================================================================
+   UTILITY
+   ================================================================ */
+.hidden { display: none !important; }
+
+/* ================================================================
+   TOOLBOX SIDEBAR
+   ================================================================ */
+.toolbox {
+    grid-area: toolbox;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0;
+    gap: 4px;
+    z-index: 10;
+}
+
+.toolbox__action {
+    width: 38px;
+    height: 38px;
+    border-radius: var(--r-sm);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    transition: background var(--ease), color var(--ease);
+    user-select: none;
+    cursor: pointer;
+}
+.toolbox__action:hover {
+    background: var(--bg-hover);
+    color: var(--text);
+}
+
+.toolbox__spacer { flex: 1; }
+
+/* ================================================================
+   CANVAS AREA
+   ================================================================ */
+.canvas-area {
+    grid-area: canvas;
+    position: relative;
     overflow: hidden;
-    background-image: url();
-    background-size: cover;
-    background-position: center;
-}
-.element:hover {
-    /*transform: translate(100px,100px);*/
-}
-.element img {
-    /* max-width: ; */
 }
 
 .container {
-    position: fixed; /* or absolute */
-    top: 10%;
-    left: 10%;
+    position: absolute;
+    inset: 0;
 }
 
-#boxInputElement, #settings, #timelineContainer, #toolbox {
-    display: none;
+/* ── Entity cards ─────────────────────────────────────────── */
+.element {
+    position: absolute;
+    width: 86px;
+    cursor: pointer;
+    user-select: none;
 }
+
+.element__img {
+    width: 86px;
+    height: 86px;
+    border-radius: var(--r-md);
+    background: var(--bg-elevated);
+    border: 1.5px solid var(--border);
+    background-size: cover;
+    background-position: center;
+    transition: border-color var(--ease), transform var(--ease);
+}
+.element:hover .element__img {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+}
+
+.name {
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+    margin-top: 5px;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.description {
+    font-size: 10px;
+    text-align: center;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-top: 2px;
+}
+
+/* ================================================================
+   TIMELINE BAR
+   ================================================================ */
+.timeline-bar {
+    grid-area: timeline;
+    background: var(--bg-surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+}
+
+.timeline-bar__step {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-size: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background var(--ease);
+}
+.timeline-bar__step:hover { background: var(--bg-hover); }
+
+.timeline-bar__track {
+    flex: 1;
+    display: flex;
+    align-items: center;
+}
+
+.timeline-bar__slider {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--border);
+    outline: none;
+    cursor: pointer;
+    accent-color: var(--accent);
+}
+.timeline-bar__slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    transition: transform var(--ease);
+}
+.timeline-bar__slider::-webkit-slider-thumb:hover { transform: scale(1.3); }
+
+.timeline-bar__label {
+    font-size: 12px;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+    min-width: 28px;
+    text-align: right;
+    flex-shrink: 0;
+}
+
+/* ================================================================
+   OVERLAY  (Menu)
+   ================================================================ */
+.overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.overlay__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(6px);
+}
+
+.overlay__card {
+    position: relative;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    padding: 32px 28px;
+    width: 360px;
+    max-width: 90vw;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-shadow: 0 24px 64px var(--shadow);
+}
+
+.app-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    text-align: center;
+    color: var(--text);
+}
+
+.project-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 260px;
+    overflow-y: auto;
+}
+
+.project-list__item {
+    padding: 10px 14px;
+    border-radius: var(--r-sm);
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--text);
+    transition: background var(--ease);
+}
+.project-list__item:hover { background: var(--accent-dim); }
+
+/* ================================================================
+   PANEL  (Settings — slide in from right)
+   ================================================================ */
+.panel {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: var(--panel-w);
+    background: var(--bg-surface);
+    border-left: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 50;
+    box-shadow: -12px 0 40px var(--shadow);
+}
+
+.panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+.panel__title { font-size: 15px; font-weight: 600; }
+
+.panel__body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.panel__footer {
+    padding: 14px 18px;
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+}
+
+/* ================================================================
+   MODAL  (Entity input)
+   ================================================================ */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.modal__backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.55);
+    backdrop-filter: blur(3px);
+}
+
+.modal__card {
+    position: relative;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
+    border-radius: var(--r-lg);
+    width: 380px;
+    max-width: 90vw;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 60px var(--shadow);
+    overflow: hidden;
+}
+
+.modal__header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.modal__title { font-size: 15px; font-weight: 600; }
+
+.modal__body {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.modal__footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+}
+
+/* ================================================================
+   FORM FIELDS
+   ================================================================ */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.field__label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+}
+
+.field__input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--r-sm);
+    color: var(--text);
+    font-size: 14px;
+    padding: 8px 10px;
+    outline: none;
+    transition: border-color var(--ease);
+}
+.field__input:focus { border-color: var(--accent); }
+.field__input::placeholder { color: var(--text-muted); }
+
+/* ================================================================
+   BUTTONS
+   ================================================================ */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    border-radius: var(--r-sm);
+    font-size: 14px;
+    font-weight: 500;
+    padding: 8px 16px;
+    transition: filter var(--ease), background var(--ease), color var(--ease);
+    white-space: nowrap;
+}
+
+.btn--primary {
+    background: var(--accent);
+    color: #fff;
+    width: 100%;
+}
+.btn--primary:hover { filter: brightness(1.12); }
+
+.btn--ghost {
+    background: transparent;
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+}
+.btn--ghost:hover { background: var(--bg-hover); color: var(--text); }
+
+.btn--icon {
+    padding: 5px;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--r-sm);
+    color: var(--text-muted);
+    font-size: 13px;
+}
+.btn--icon:hover { background: var(--bg-hover); color: var(--text); }

@@ -7,11 +7,11 @@ export default class ElementUtils {
     }
 
     show() {
-    this.el.style.display = "block"
+        this.el.classList.remove('hidden')
     }
 
-    hide() { 
-        this.el.style.display = "none"
+    hide() {
+        this.el.classList.add('hidden')
     }
 
     ready(callback) {

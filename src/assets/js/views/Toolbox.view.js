@@ -15,6 +15,7 @@ export default class ToolboxView extends BaseView {
             "toolbox",
             "newElement",
             "newBond",
+            "themeToggle",
         ]}
     }
 }

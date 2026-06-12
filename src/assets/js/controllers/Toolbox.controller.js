@@ -7,16 +7,26 @@ export default class Toolbox extends BaseController{
         super()
         this.View = new ToolboxView()
     }
-    
+
     static bind() {
         p.toolbox.View.linkSelectors()
         p.toolbox.View.newElement.onClick(Toolbox.addNewElement)
+        p.toolbox.View.themeToggle.onClick(Toolbox.toggleTheme)
+
+        const saved = localStorage.getItem('theme') ?? 'dark'
+        document.documentElement.dataset.theme = saved
     }
-    
+
     static addNewElement() {
         if (p.toolbox.active) {
             p.elementInput.new();
             p.elementInput.load();
         }
+    }
+
+    static toggleTheme() {
+        const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'
+        document.documentElement.dataset.theme = next
+        localStorage.setItem('theme', next)
     }
 }
