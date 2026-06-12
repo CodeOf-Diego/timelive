@@ -21,7 +21,7 @@ export default class BondInput {
         this.controller.View.bondLabel.val('');
         this.controller.View.deleteBond.el.classList.add('hidden');
         this.controller.View.boxInputBond.show();
-        this.controller.View.bondType.focus();
+        this.controller.View.bondFrom.focus();
         Focus.set('bond');
     }
 
