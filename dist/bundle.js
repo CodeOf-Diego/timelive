@@ -450,6 +450,458 @@ class MenuView extends BaseView {
     }
   }
 }
+function getDefaultExportFromCjs$1(x2) {
+  return x2 && x2.__esModule && Object.prototype.hasOwnProperty.call(x2, "default") ? x2["default"] : x2;
+}
+var lzString = { exports: {} };
+(function(module) {
+  var LZString2 = function() {
+    var f = String.fromCharCode;
+    var keyStrBase64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+    var keyStrUriSafe = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-$";
+    var baseReverseDic = {};
+    function getBaseValue(alphabet, character) {
+      if (!baseReverseDic[alphabet]) {
+        baseReverseDic[alphabet] = {};
+        for (var i = 0; i < alphabet.length; i++) {
+          baseReverseDic[alphabet][alphabet.charAt(i)] = i;
+        }
+      }
+      return baseReverseDic[alphabet][character];
+    }
+    var LZString3 = {
+      compressToBase64: function(input) {
+        if (input == null) return "";
+        var res = LZString3._compress(input, 6, function(a) {
+          return keyStrBase64.charAt(a);
+        });
+        switch (res.length % 4) {
+          default:
+          case 0:
+            return res;
+          case 1:
+            return res + "===";
+          case 2:
+            return res + "==";
+          case 3:
+            return res + "=";
+        }
+      },
+      decompressFromBase64: function(input) {
+        if (input == null) return "";
+        if (input == "") return null;
+        return LZString3._decompress(input.length, 32, function(index) {
+          return getBaseValue(keyStrBase64, input.charAt(index));
+        });
+      },
+      compressToUTF16: function(input) {
+        if (input == null) return "";
+        return LZString3._compress(input, 15, function(a) {
+          return f(a + 32);
+        }) + " ";
+      },
+      decompressFromUTF16: function(compressed) {
+        if (compressed == null) return "";
+        if (compressed == "") return null;
+        return LZString3._decompress(compressed.length, 16384, function(index) {
+          return compressed.charCodeAt(index) - 32;
+        });
+      },
+      //compress into uint8array (UCS-2 big endian format)
+      compressToUint8Array: function(uncompressed) {
+        var compressed = LZString3.compress(uncompressed);
+        var buf = new Uint8Array(compressed.length * 2);
+        for (var i = 0, TotalLen = compressed.length; i < TotalLen; i++) {
+          var current_value = compressed.charCodeAt(i);
+          buf[i * 2] = current_value >>> 8;
+          buf[i * 2 + 1] = current_value % 256;
+        }
+        return buf;
+      },
+      //decompress from uint8array (UCS-2 big endian format)
+      decompressFromUint8Array: function(compressed) {
+        if (compressed === null || compressed === void 0) {
+          return LZString3.decompress(compressed);
+        } else {
+          var buf = new Array(compressed.length / 2);
+          for (var i = 0, TotalLen = buf.length; i < TotalLen; i++) {
+            buf[i] = compressed[i * 2] * 256 + compressed[i * 2 + 1];
+          }
+          var result = [];
+          buf.forEach(function(c) {
+            result.push(f(c));
+          });
+          return LZString3.decompress(result.join(""));
+        }
+      },
+      //compress into a string that is already URI encoded
+      compressToEncodedURIComponent: function(input) {
+        if (input == null) return "";
+        return LZString3._compress(input, 6, function(a) {
+          return keyStrUriSafe.charAt(a);
+        });
+      },
+      //decompress from an output of compressToEncodedURIComponent
+      decompressFromEncodedURIComponent: function(input) {
+        if (input == null) return "";
+        if (input == "") return null;
+        input = input.replace(/ /g, "+");
+        return LZString3._decompress(input.length, 32, function(index) {
+          return getBaseValue(keyStrUriSafe, input.charAt(index));
+        });
+      },
+      compress: function(uncompressed) {
+        return LZString3._compress(uncompressed, 16, function(a) {
+          return f(a);
+        });
+      },
+      _compress: function(uncompressed, bitsPerChar, getCharFromInt) {
+        if (uncompressed == null) return "";
+        var i, value, context_dictionary = {}, context_dictionaryToCreate = {}, context_c = "", context_wc = "", context_w = "", context_enlargeIn = 2, context_dictSize = 3, context_numBits = 2, context_data = [], context_data_val = 0, context_data_position = 0, ii;
+        for (ii = 0; ii < uncompressed.length; ii += 1) {
+          context_c = uncompressed.charAt(ii);
+          if (!Object.prototype.hasOwnProperty.call(context_dictionary, context_c)) {
+            context_dictionary[context_c] = context_dictSize++;
+            context_dictionaryToCreate[context_c] = true;
+          }
+          context_wc = context_w + context_c;
+          if (Object.prototype.hasOwnProperty.call(context_dictionary, context_wc)) {
+            context_w = context_wc;
+          } else {
+            if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+              if (context_w.charCodeAt(0) < 256) {
+                for (i = 0; i < context_numBits; i++) {
+                  context_data_val = context_data_val << 1;
+                  if (context_data_position == bitsPerChar - 1) {
+                    context_data_position = 0;
+                    context_data.push(getCharFromInt(context_data_val));
+                    context_data_val = 0;
+                  } else {
+                    context_data_position++;
+                  }
+                }
+                value = context_w.charCodeAt(0);
+                for (i = 0; i < 8; i++) {
+                  context_data_val = context_data_val << 1 | value & 1;
+                  if (context_data_position == bitsPerChar - 1) {
+                    context_data_position = 0;
+                    context_data.push(getCharFromInt(context_data_val));
+                    context_data_val = 0;
+                  } else {
+                    context_data_position++;
+                  }
+                  value = value >> 1;
+                }
+              } else {
+                value = 1;
+                for (i = 0; i < context_numBits; i++) {
+                  context_data_val = context_data_val << 1 | value;
+                  if (context_data_position == bitsPerChar - 1) {
+                    context_data_position = 0;
+                    context_data.push(getCharFromInt(context_data_val));
+                    context_data_val = 0;
+                  } else {
+                    context_data_position++;
+                  }
+                  value = 0;
+                }
+                value = context_w.charCodeAt(0);
+                for (i = 0; i < 16; i++) {
+                  context_data_val = context_data_val << 1 | value & 1;
+                  if (context_data_position == bitsPerChar - 1) {
+                    context_data_position = 0;
+                    context_data.push(getCharFromInt(context_data_val));
+                    context_data_val = 0;
+                  } else {
+                    context_data_position++;
+                  }
+                  value = value >> 1;
+                }
+              }
+              context_enlargeIn--;
+              if (context_enlargeIn == 0) {
+                context_enlargeIn = Math.pow(2, context_numBits);
+                context_numBits++;
+              }
+              delete context_dictionaryToCreate[context_w];
+            } else {
+              value = context_dictionary[context_w];
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = context_data_val << 1 | value & 1;
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+                value = value >> 1;
+              }
+            }
+            context_enlargeIn--;
+            if (context_enlargeIn == 0) {
+              context_enlargeIn = Math.pow(2, context_numBits);
+              context_numBits++;
+            }
+            context_dictionary[context_wc] = context_dictSize++;
+            context_w = String(context_c);
+          }
+        }
+        if (context_w !== "") {
+          if (Object.prototype.hasOwnProperty.call(context_dictionaryToCreate, context_w)) {
+            if (context_w.charCodeAt(0) < 256) {
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = context_data_val << 1;
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+              }
+              value = context_w.charCodeAt(0);
+              for (i = 0; i < 8; i++) {
+                context_data_val = context_data_val << 1 | value & 1;
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+                value = value >> 1;
+              }
+            } else {
+              value = 1;
+              for (i = 0; i < context_numBits; i++) {
+                context_data_val = context_data_val << 1 | value;
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+                value = 0;
+              }
+              value = context_w.charCodeAt(0);
+              for (i = 0; i < 16; i++) {
+                context_data_val = context_data_val << 1 | value & 1;
+                if (context_data_position == bitsPerChar - 1) {
+                  context_data_position = 0;
+                  context_data.push(getCharFromInt(context_data_val));
+                  context_data_val = 0;
+                } else {
+                  context_data_position++;
+                }
+                value = value >> 1;
+              }
+            }
+            context_enlargeIn--;
+            if (context_enlargeIn == 0) {
+              context_enlargeIn = Math.pow(2, context_numBits);
+              context_numBits++;
+            }
+            delete context_dictionaryToCreate[context_w];
+          } else {
+            value = context_dictionary[context_w];
+            for (i = 0; i < context_numBits; i++) {
+              context_data_val = context_data_val << 1 | value & 1;
+              if (context_data_position == bitsPerChar - 1) {
+                context_data_position = 0;
+                context_data.push(getCharFromInt(context_data_val));
+                context_data_val = 0;
+              } else {
+                context_data_position++;
+              }
+              value = value >> 1;
+            }
+          }
+          context_enlargeIn--;
+          if (context_enlargeIn == 0) {
+            context_enlargeIn = Math.pow(2, context_numBits);
+            context_numBits++;
+          }
+        }
+        value = 2;
+        for (i = 0; i < context_numBits; i++) {
+          context_data_val = context_data_val << 1 | value & 1;
+          if (context_data_position == bitsPerChar - 1) {
+            context_data_position = 0;
+            context_data.push(getCharFromInt(context_data_val));
+            context_data_val = 0;
+          } else {
+            context_data_position++;
+          }
+          value = value >> 1;
+        }
+        while (true) {
+          context_data_val = context_data_val << 1;
+          if (context_data_position == bitsPerChar - 1) {
+            context_data.push(getCharFromInt(context_data_val));
+            break;
+          } else context_data_position++;
+        }
+        return context_data.join("");
+      },
+      decompress: function(compressed) {
+        if (compressed == null) return "";
+        if (compressed == "") return null;
+        return LZString3._decompress(compressed.length, 32768, function(index) {
+          return compressed.charCodeAt(index);
+        });
+      },
+      _decompress: function(length, resetValue, getNextValue) {
+        var dictionary = [], enlargeIn = 4, dictSize = 4, numBits = 3, entry = "", result = [], i, w, bits, resb, maxpower, power, c, data4 = { val: getNextValue(0), position: resetValue, index: 1 };
+        for (i = 0; i < 3; i += 1) {
+          dictionary[i] = i;
+        }
+        bits = 0;
+        maxpower = Math.pow(2, 2);
+        power = 1;
+        while (power != maxpower) {
+          resb = data4.val & data4.position;
+          data4.position >>= 1;
+          if (data4.position == 0) {
+            data4.position = resetValue;
+            data4.val = getNextValue(data4.index++);
+          }
+          bits |= (resb > 0 ? 1 : 0) * power;
+          power <<= 1;
+        }
+        switch (bits) {
+          case 0:
+            bits = 0;
+            maxpower = Math.pow(2, 8);
+            power = 1;
+            while (power != maxpower) {
+              resb = data4.val & data4.position;
+              data4.position >>= 1;
+              if (data4.position == 0) {
+                data4.position = resetValue;
+                data4.val = getNextValue(data4.index++);
+              }
+              bits |= (resb > 0 ? 1 : 0) * power;
+              power <<= 1;
+            }
+            c = f(bits);
+            break;
+          case 1:
+            bits = 0;
+            maxpower = Math.pow(2, 16);
+            power = 1;
+            while (power != maxpower) {
+              resb = data4.val & data4.position;
+              data4.position >>= 1;
+              if (data4.position == 0) {
+                data4.position = resetValue;
+                data4.val = getNextValue(data4.index++);
+              }
+              bits |= (resb > 0 ? 1 : 0) * power;
+              power <<= 1;
+            }
+            c = f(bits);
+            break;
+          case 2:
+            return "";
+        }
+        dictionary[3] = c;
+        w = c;
+        result.push(c);
+        while (true) {
+          if (data4.index > length) {
+            return "";
+          }
+          bits = 0;
+          maxpower = Math.pow(2, numBits);
+          power = 1;
+          while (power != maxpower) {
+            resb = data4.val & data4.position;
+            data4.position >>= 1;
+            if (data4.position == 0) {
+              data4.position = resetValue;
+              data4.val = getNextValue(data4.index++);
+            }
+            bits |= (resb > 0 ? 1 : 0) * power;
+            power <<= 1;
+          }
+          switch (c = bits) {
+            case 0:
+              bits = 0;
+              maxpower = Math.pow(2, 8);
+              power = 1;
+              while (power != maxpower) {
+                resb = data4.val & data4.position;
+                data4.position >>= 1;
+                if (data4.position == 0) {
+                  data4.position = resetValue;
+                  data4.val = getNextValue(data4.index++);
+                }
+                bits |= (resb > 0 ? 1 : 0) * power;
+                power <<= 1;
+              }
+              dictionary[dictSize++] = f(bits);
+              c = dictSize - 1;
+              enlargeIn--;
+              break;
+            case 1:
+              bits = 0;
+              maxpower = Math.pow(2, 16);
+              power = 1;
+              while (power != maxpower) {
+                resb = data4.val & data4.position;
+                data4.position >>= 1;
+                if (data4.position == 0) {
+                  data4.position = resetValue;
+                  data4.val = getNextValue(data4.index++);
+                }
+                bits |= (resb > 0 ? 1 : 0) * power;
+                power <<= 1;
+              }
+              dictionary[dictSize++] = f(bits);
+              c = dictSize - 1;
+              enlargeIn--;
+              break;
+            case 2:
+              return result.join("");
+          }
+          if (enlargeIn == 0) {
+            enlargeIn = Math.pow(2, numBits);
+            numBits++;
+          }
+          if (dictionary[c]) {
+            entry = dictionary[c];
+          } else {
+            if (c === dictSize) {
+              entry = w + w.charAt(0);
+            } else {
+              return null;
+            }
+          }
+          result.push(entry);
+          dictionary[dictSize++] = w + entry.charAt(0);
+          enlargeIn--;
+          w = entry;
+          if (enlargeIn == 0) {
+            enlargeIn = Math.pow(2, numBits);
+            numBits++;
+          }
+        }
+      }
+    };
+    return LZString3;
+  }();
+  if (module != null) {
+    module.exports = LZString2;
+  } else if (typeof angular !== "undefined" && angular != null) {
+    angular.module("LZString", []).factory("LZString", function() {
+      return LZString2;
+    });
+  }
+})(lzString);
+var lzStringExports = lzString.exports;
+const LZString = /* @__PURE__ */ getDefaultExportFromCjs$1(lzStringExports);
 class Storage {
   static getList() {
     let json2 = localStorage.getItem("projects") ?? "{}";
@@ -464,6 +916,18 @@ class Storage {
   static getProject(UID) {
     let list = Storage.getList();
     return list[UID] ?? false;
+  }
+  static encodeHash(data4) {
+    return "v1/" + LZString.compressToEncodedURIComponent(JSON.stringify(data4));
+  }
+  static decodeHash() {
+    const hash = location.hash.slice(1);
+    if (!hash.startsWith("v1/")) return null;
+    try {
+      return JSON.parse(LZString.decompressFromEncodedURIComponent(hash.slice(3)));
+    } catch {
+      return null;
+    }
   }
 }
 class Menu extends BaseController {
@@ -491,7 +955,8 @@ class ToolboxView extends BaseView {
       "toolbox",
       "newElement",
       "newBond",
-      "themeToggle"
+      "themeToggle",
+      "shareProject"
     ] };
   }
 }
@@ -505,8 +970,30 @@ class Toolbox extends BaseController {
     p.toolbox.View.newElement.onClick(Toolbox.addNewElement);
     p.toolbox.View.newBond.onClick(Toolbox.addNewBond);
     p.toolbox.View.themeToggle.onClick(Toolbox.toggleTheme);
+    p.toolbox.View.shareProject.onClick(Toolbox.share);
     const saved = localStorage.getItem("theme") ?? "dark";
     document.documentElement.dataset.theme = saved;
+  }
+  static showReadOnly() {
+    p.toolbox.View.newElement.el.classList.add("hidden");
+    p.toolbox.View.newBond.el.classList.add("hidden");
+    Toolbox.show();
+  }
+  static share() {
+    const data4 = {
+      settings: p.settings,
+      project: { elements: p.elements, bonds: p.bonds, events: p.events }
+    };
+    const hash = Storage.encodeHash(data4);
+    const url = `${location.origin}${location.pathname}#${hash}`;
+    navigator.clipboard.writeText(url).then(() => {
+      const btn = p.toolbox.View.shareProject.el;
+      const prev = btn.textContent;
+      btn.textContent = "✓";
+      setTimeout(() => {
+        btn.textContent = prev;
+      }, 1500);
+    });
   }
   static addNewElement() {
     if (p.toolbox.active) {
@@ -770,17 +1257,21 @@ class Keyboard {
   mainControls(e) {
     switch (e.key) {
       case "n":
-        p.elementInput.new();
-        p.elementInput.load();
-        e.preventDefault();
+        if (!p.readOnly) {
+          p.elementInput.new();
+          p.elementInput.load();
+          e.preventDefault();
+        }
         break;
       case "r":
-        p.bondInput.new();
-        p.bondInput.load();
-        e.preventDefault();
+        if (!p.readOnly) {
+          p.bondInput.new();
+          p.bondInput.load();
+          e.preventDefault();
+        }
         break;
       case "Escape":
-        p.settings.open();
+        if (!p.readOnly) p.settings.open();
         break;
       case "ArrowLeft":
         Timeline.prev();
@@ -965,7 +1456,7 @@ function _unsupportedIterableToArray(r, a) {
   }
 }
 var _window = typeof window === "undefined" ? null : window;
-var navigator = _window ? _window.navigator : null;
+var navigator$1 = _window ? _window.navigator : null;
 _window ? _window.document : null;
 var typeofstr = _typeof("");
 var typeofobj = _typeof({});
@@ -1043,7 +1534,7 @@ var promise = function promise2(obj) {
   return object(obj) && fn$6(obj.then);
 };
 var ms = function ms2() {
-  return navigator && navigator.userAgent.match(/msie|trident|edge/i);
+  return navigator$1 && navigator$1.userAgent.match(/msie|trident|edge/i);
 };
 var memoize = function memoize2(fn3, keyFn) {
   if (!keyFn) {
@@ -28383,10 +28874,10 @@ var Atlas = /* @__PURE__ */ function() {
       if (this.locked) throw new Error("can't draw, atlas is locked");
       var texSize = this.texSize, texRows = this.texRows, texHeight = this.texHeight;
       var _this$getScale = this.getScale(bb), scale2 = _this$getScale.scale, texW = _this$getScale.texW, texH = _this$getScale.texH;
-      var drawAt = function drawAt2(location, canvas) {
+      var drawAt = function drawAt2(location2, canvas) {
         if (doDrawing && canvas) {
           var context = canvas.context;
-          var x2 = location.x, row = location.row;
+          var x2 = location2.x, row = location2.row;
           var xOffset = x2;
           var yOffset = texHeight * row;
           context.save();
@@ -31224,11 +31715,13 @@ class CytoscapeRenderer {
       selectionType: "single"
     });
     this.cy.on("tap", "node", (e) => {
+      if (p.readOnly) return;
       const id2 = parseInt(e.target.id().slice(2));
       p.elementInput.open(id2);
       p.elementInput.load();
     });
     this.cy.on("tap", "edge", (e) => {
+      if (p.readOnly) return;
       const idx = parseInt(e.target.id().slice(2));
       p.bondInput.open(idx);
     });
@@ -31647,6 +32140,7 @@ class Project {
   constructor() {
     __publicField(this, "UID");
     this.time = new TimeX();
+    this.readOnly = false;
     this.projectView;
     this.menu = new Menu();
     this.toolbox = new Toolbox();
@@ -31719,9 +32213,29 @@ class Project {
     ElementInputController.bind();
     BondInputController.bind();
   }
+  static openReadOnly(data4) {
+    p.readOnly = true;
+    p.UID = 0;
+    p.time.set(1);
+    p.settings.load(data4.settings);
+    p.imageLoader.new();
+    p.elements = (data4.project.elements ?? [null]).map((el) => el === null ? null : Entity.fromJSON(el));
+    p.bonds = (data4.project.bonds ?? []).map((b) => Relation.fromJSON(b));
+    p.events = (data4.project.events ?? []).map((ev) => StoryEvent.fromJSON(ev));
+    p.canvas.loadProject();
+    p.bondInput.new();
+    Focus.set("main");
+    Menu.hide();
+    Toolbox.showReadOnly();
+    Timeline.draw();
+    Timeline.show();
+  }
   /** Starts the engine */
   start() {
-    {
+    const hashData = Storage.decodeHash();
+    if (hashData) {
+      Project.openReadOnly(hashData);
+    } else {
       Menu.show();
       Focus.set("menu");
     }
