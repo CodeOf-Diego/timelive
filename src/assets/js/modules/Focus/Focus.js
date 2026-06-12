@@ -20,10 +20,10 @@ export default class Focus {
         return [
             'main',
             'element',
+            'bond',
             'settings',
             'menu'
         ].includes(newFocus)
-
     }
 
     static updateControllers() {
@@ -33,6 +33,7 @@ export default class Focus {
                 p.settings.disable();
                 break;
             case 'element':
+            case 'bond':
                 p.toolbox.enable();
                 p.settings.disable();
                 break;
@@ -45,7 +46,6 @@ export default class Focus {
                 p.settings.disable();
                 p.menu.enable();
                 break;
-
         }
     }
 

@@ -1,6 +1,7 @@
 import { p } from "../../Project";
 import Settings from "../../controllers/Settings.controller";
 import ElementInputController from "../../controllers/ElementInput.controller";
+import BondInputController from "../../controllers/BondInput.controller";
 import Focus from "../Focus/Focus";
 import Timeline from "../../controllers/Timeline.controller";
 
@@ -29,9 +30,10 @@ export default class Keyboard {
             clearTimeout(p.keyboard.last_timeout);
         }
         switch (Focus.get()) {
-            case "main": p.keyboard.mainControls(e); break;
+            case "main":     p.keyboard.mainControls(e); break;
             case "settings": p.keyboard.settingsControls(e); break;
-            case "element": p.keyboard.elementControls(e); break;
+            case "element":  p.keyboard.elementControls(e); break;
+            case "bond":     p.keyboard.bondControls(e); break;
         }
         p.keyboard.last_timeout = setTimeout(p.keyboard.getWord, p.keyboard.countdown);
         p.keyboard.keyList.push(e.key);
@@ -60,6 +62,11 @@ export default class Keyboard {
                 p.elementInput.load();
                 e.preventDefault();
                 break;
+            case 'r':
+                p.bondInput.new();
+                p.bondInput.load();
+                e.preventDefault();
+                break;
             case 'Escape':
                 p.settings.open();
                 break;
@@ -81,10 +88,21 @@ export default class Keyboard {
             case 'Escape':
                 p.elementInput.unload();
                 break;
-                // TODO FIX enter doesn't save the element
             case 'Enter':
-                e.preventDefault()
+                e.preventDefault();
                 ElementInputController.onSave();
+                break;
+        }
+    }
+
+    bondControls(e) {
+        switch (e.key) {
+            case 'Escape':
+                p.bondInput.unload();
+                break;
+            case 'Enter':
+                e.preventDefault();
+                BondInputController.onSave();
                 break;
         }
     }

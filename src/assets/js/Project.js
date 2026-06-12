@@ -3,6 +3,7 @@ import Keyboard from "./modules/Keyboard/Keyboard";
 import Focus from "./modules/Focus/Focus";
 import Canvas from "./modules/Canvas/Canvas";
 import ElementInput from "./modules/Entities/ElementInput";
+import BondInput from "./modules/Entities/BondInput";
 import Entity from "./modules/Entities/Entity";
 import StoryEvent from "./modules/Entities/StoryEvent";
 import Relation from "./modules/Entities/Relation";
@@ -12,6 +13,7 @@ import Settings from "./controllers/Settings.controller";
 import Toolbox from "./controllers/Toolbox.controller";
 import Timeline from "./controllers/Timeline.controller";
 import ElementInputController from "./controllers/ElementInput.controller";
+import BondInputController from "./controllers/BondInput.controller";
 import Storage from "./utils/Storage";
 
 class Project {
@@ -37,7 +39,7 @@ class Project {
         this.bonds;
         /** @type {StoryEvent[]} */
         this.events;
-        this.bondInput;
+        this.bondInput = new BondInput();
     }
     
     /** Initiate a new project */
@@ -52,7 +54,7 @@ class Project {
         p.bonds = [];
         p.events = [];
         p.canvas.loadProject()  // for now it is assumed this works on a single constant project
-        //this.bondInput = new BondInput();
+        p.bondInput.new();
 
         Focus.set('main')
         Menu.hide()
@@ -78,7 +80,7 @@ class Project {
         p.events = (projectData.project.events ?? [])
             .map(ev => StoryEvent.fromJSON(ev));
         p.canvas.loadProject()  // for now it is assumed this works on a single constant project
-        //this.bondInput = new BondInput();
+        p.bondInput.new();
 
         Focus.set('main')
         Menu.hide()
@@ -108,6 +110,7 @@ class Project {
         Toolbox.bind()
         Timeline.bind()
         ElementInputController.bind()
+        BondInputController.bind()
     }
 
     /** Starts the engine */

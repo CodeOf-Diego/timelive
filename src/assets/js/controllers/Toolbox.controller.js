@@ -11,6 +11,7 @@ export default class Toolbox extends BaseController{
     static bind() {
         p.toolbox.View.linkSelectors()
         p.toolbox.View.newElement.onClick(Toolbox.addNewElement)
+        p.toolbox.View.newBond.onClick(Toolbox.addNewBond)
         p.toolbox.View.themeToggle.onClick(Toolbox.toggleTheme)
 
         const saved = localStorage.getItem('theme') ?? 'dark'
@@ -21,6 +22,13 @@ export default class Toolbox extends BaseController{
         if (p.toolbox.active) {
             p.elementInput.new();
             p.elementInput.load();
+        }
+    }
+
+    static addNewBond() {
+        if (p.toolbox.active) {
+            p.bondInput.new();
+            p.bondInput.load();
         }
     }
 
