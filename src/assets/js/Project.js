@@ -20,6 +20,7 @@ class Project {
     UID;
     constructor() {
         this.time = new TimeX();
+        this.readOnly = false;
         this.projectView;
         
         this.menu = new Menu();
@@ -113,18 +114,38 @@ class Project {
         BondInputController.bind()
     }
 
+    static openReadOnly(data) {
+        p.readOnly = true;
+        p.UID = 0;
+        p.time.set(1);
+        p.settings.load(data.settings);
+
+        p.imageLoader.new();
+        p.elements = (data.project.elements ?? [null])
+            .map(el => el === null ? null : Entity.fromJSON(el));
+        p.bonds = (data.project.bonds ?? [])
+            .map(b => Relation.fromJSON(b));
+        p.events = (data.project.events ?? [])
+            .map(ev => StoryEvent.fromJSON(ev));
+        p.canvas.loadProject();
+        p.bondInput.new();
+
+        Focus.set('main');
+        Menu.hide();
+        Toolbox.showReadOnly();
+        Timeline.draw();
+        Timeline.show();
+    }
+
     /** Starts the engine */
     start() {
-        // first thing todo is to check if the app is in view-only mode
-        // for now it will never be
-
-        if(0) {}
-        else {
-            Menu.show()
-            Focus.set('menu')
+        const hashData = Storage.decodeHash();
+        if (hashData) {
+            Project.openReadOnly(hashData);
+        } else {
+            Menu.show();
+            Focus.set('menu');
         }
-        // next local storage is checked to find existing projects to open
-        // lastly a "New Project" button is always present
     }
 
 }

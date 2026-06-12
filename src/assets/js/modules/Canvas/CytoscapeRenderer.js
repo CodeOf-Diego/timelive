@@ -70,12 +70,14 @@ export default class CytoscapeRenderer {
         });
 
         this.cy.on('tap', 'node', e => {
+            if (p.readOnly) return;
             const id = parseInt(e.target.id().slice(2));
             p.elementInput.open(id);
             p.elementInput.load();
         });
 
         this.cy.on('tap', 'edge', e => {
+            if (p.readOnly) return;
             const idx = parseInt(e.target.id().slice(2));
             p.bondInput.open(idx);
         });

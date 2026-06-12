@@ -58,17 +58,13 @@ export default class Keyboard {
     mainControls(e) {
         switch (e.key) {
             case 'n':
-                p.elementInput.new();
-                p.elementInput.load();
-                e.preventDefault();
+                if (!p.readOnly) { p.elementInput.new(); p.elementInput.load(); e.preventDefault(); }
                 break;
             case 'r':
-                p.bondInput.new();
-                p.bondInput.load();
-                e.preventDefault();
+                if (!p.readOnly) { p.bondInput.new(); p.bondInput.load(); e.preventDefault(); }
                 break;
             case 'Escape':
-                p.settings.open();
+                if (!p.readOnly) p.settings.open();
                 break;
             case 'ArrowLeft':  Timeline.prev(); break;
             case 'ArrowRight': Timeline.next(); break;
