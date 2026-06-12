@@ -116,11 +116,14 @@ export default class Settings extends BaseController {
 
         let save = {
             settings: p.settings,
-            project: p
+            project: {
+                elements: p.elements,
+                bonds:    p.bonds,
+                events:   p.events,
+            }
         }
 
-        Storage.save(p.UID,save)
-        localStorage.setItem(p.UID,save)
+        Storage.save(p.UID, save)
         /// MODEL SAVE
         /**
          * saving consists of converting the whole project data into a json an saving it in local storage

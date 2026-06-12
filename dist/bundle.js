@@ -597,10 +597,13 @@ class Settings extends BaseController {
     }
     let save = {
       settings: p.settings,
-      project: p
+      project: {
+        elements: p.elements,
+        bonds: p.bonds,
+        events: p.events
+      }
     };
     Storage.save(p.UID, save);
-    localStorage.setItem(p.UID, save);
   }
   /** Exit the current project and goes back to menu */
   static exit() {
@@ -31551,6 +31554,7 @@ class BondInput {
     this.controller.View.bondLabel.val("");
     this.controller.View.deleteBond.el.classList.add("hidden");
     this.controller.View.boxInputBond.show();
+    this.controller.View.bondType.focus();
     Focus.set("bond");
   }
   open(idx) {
