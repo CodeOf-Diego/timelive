@@ -33,7 +33,9 @@
 
     <!-- ── Canvas ───────────────────────────────────────────── -->
     <main class="canvas-area">
-        <div class="container"></div>
+        <div class="container">
+            <svg id="bondsSvg" class="bonds-svg"></svg>
+        </div>
     </main>
 
     <!-- ── Timeline bar ─────────────────────────────────────── -->
@@ -73,6 +75,50 @@
         </div>
         <div class="panel__footer">
             <button id="settingsSave" class="btn btn--primary">Save</button>
+        </div>
+    </div>
+
+    <!-- ── Bond input form ─────────────────────────────────── -->
+    <div id="boxInputBond" class="modal hidden">
+        <div class="modal__backdrop"></div>
+        <div class="modal__card">
+            <div class="modal__header">
+                <h2 class="modal__title">Relation</h2>
+            </div>
+            <div class="modal__body">
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field__label">From</span>
+                        <select id="bondFrom" class="field__input"></select>
+                    </label>
+                    <label class="field">
+                        <span class="field__label">To</span>
+                        <select id="bondTo" class="field__input"></select>
+                    </label>
+                </div>
+                <label class="field">
+                    <span class="field__label">Type</span>
+                    <input type="text" id="bondType" class="field__input" autocomplete="off" placeholder="parent_of, allied_with…">
+                </label>
+                <label class="field">
+                    <span class="field__label">Label</span>
+                    <input type="text" id="bondLabel" class="field__input" autocomplete="off">
+                </label>
+                <div class="field-row">
+                    <label class="field">
+                        <span class="field__label">First seen</span>
+                        <input type="number" id="bondStart" class="field__input">
+                    </label>
+                    <label class="field">
+                        <span class="field__label">Last seen</span>
+                        <input type="number" id="bondEnd" class="field__input">
+                    </label>
+                </div>
+            </div>
+            <div class="modal__footer">
+                <button id="deleteBond" class="btn btn--danger hidden">Delete</button>
+                <button id="saveBond" class="btn btn--primary">Save</button>
+            </div>
         </div>
     </div>
 
