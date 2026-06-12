@@ -22,6 +22,11 @@ export default class Canvas {
         this.draw();
     }
 
+    addBond(idx) {
+        this.renderer.addEdge(idx);
+        this.draw();
+    }
+
     deleteEntity(id) {
         p.bonds.forEach((b, i) => {
             if (b && (b.from === id || b.to === id)) {

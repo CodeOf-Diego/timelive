@@ -16,9 +16,14 @@ export default class BondInputController extends BaseController {
 
     static onSave() {
         if (p.bondInput.controller.active) {
+            const isEdit = p.bondInput.id !== null;
             p.bondInput.save();
             p.bondInput.unload();
-            p.canvas.draw();
+            if (isEdit) {
+                p.canvas.draw();
+            } else {
+                p.canvas.addBond(p.bonds.length - 1);
+            }
         }
     }
 

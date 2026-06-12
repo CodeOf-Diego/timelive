@@ -708,9 +708,14 @@ class BondInputController extends BaseController {
   }
   static onSave() {
     if (p.bondInput.controller.active) {
+      const isEdit = p.bondInput.id !== null;
       p.bondInput.save();
       p.bondInput.unload();
-      p.canvas.draw();
+      if (isEdit) {
+        p.canvas.draw();
+      } else {
+        p.canvas.addBond(p.bonds.length - 1);
+      }
     }
   }
   static onDelete() {
@@ -31323,6 +31328,10 @@ class Canvas {
   }
   addElement(elementInput) {
     this.renderer.addNode(elementInput.ID);
+    this.draw();
+  }
+  addBond(idx) {
+    this.renderer.addEdge(idx);
     this.draw();
   }
   deleteEntity(id2) {
