@@ -1,8 +1,8 @@
 import { p } from "../../Project";
 import Settings from "../../controllers/Settings.controller";
-import ElementInputController from "../Entities/ElementInputController";
+import ElementInputController from "../../controllers/ElementInput.controller";
 import Focus from "../Focus/Focus";
-import Timeline from "../Timeline/Timeline";
+import Timeline from "../../controllers/Timeline.controller";
 
 /**
  * Handles keyboard interactions

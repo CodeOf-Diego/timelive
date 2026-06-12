@@ -3,7 +3,7 @@ import BaseController from "../modules/Controllers/BaseController";
 import Focus from "../modules/Focus/Focus";
 import SettingsView from "../views/Settings.view";
 import { p } from "../Project";
-import Timeline from "../modules/Timeline/Timeline";
+import Timeline from "./Timeline.controller";
 import Menu from "./Menu.controller";
 import MenuModel from "../models/Menu.model";
 import Storage from "../utils/Storage";

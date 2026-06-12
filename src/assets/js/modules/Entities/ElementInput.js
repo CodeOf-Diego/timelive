@@ -1,5 +1,5 @@
 import Element from "./Element";
-import ElementInputController from "./ElementInputController";
+import ElementInputController from "../../controllers/ElementInput.controller";
 import { p } from "../../Project";
 import Focus from "../Focus/Focus";
 
@@ -41,13 +41,13 @@ import Focus from "../Focus/Focus";
 
     /* Load the element input box, showing the variables */
     load() {
-        this.controller.boxInputElement.show()
+        this.controller.View.boxInputElement.show()
         this.writeVariables()
         Focus.set('element');
     }
-    
+
     unload() {
-        this.controller.boxInputElement.hide()
+        this.controller.View.boxInputElement.hide()
         Focus.set('main');
         if (this.isNewElement)
             p.canvas.addElement(this);
@@ -58,22 +58,22 @@ import Focus from "../Focus/Focus";
     /** Writes the variables from the data into the web page */
     writeVariables() {
         let T = p.time;
-        this.controller.elementName.val(this.getName(T));
-        this.controller.elementDescription.val(this.getDescription(T));
-        this.controller.elementStart.val(this.getStart(T));
-        this.controller.elementEnd.val(this.getEnd(T));
-        this.controller.elementImg.val(this.getImg(T));
-        this.controller.elementName.focus()
+        this.controller.View.elementName.val(this.getName(T));
+        this.controller.View.elementDescription.val(this.getDescription(T));
+        this.controller.View.elementStart.val(this.getStart(T));
+        this.controller.View.elementEnd.val(this.getEnd(T));
+        this.controller.View.elementImg.val(this.getImg(T));
+        this.controller.View.elementName.focus()
     }
-    
+
     /** Reads the variables from the web page and writes it as data */
     readVariables() {
         let T = p.time;
-        this.setName(this.controller.elementName.val(),T);
-        this.setDescription(this.controller.elementDescription.val(),T);
-        this.setStart(this.controller.elementStart.val(),T);
-        this.setEnd(this.controller.elementEnd.val(),T);
-        this.setImg(this.controller.elementImg.val(),T);
+        this.setName(this.controller.View.elementName.val(),T);
+        this.setDescription(this.controller.View.elementDescription.val(),T);
+        this.setStart(this.controller.View.elementStart.val(),T);
+        this.setEnd(this.controller.View.elementEnd.val(),T);
+        this.setImg(this.controller.View.elementImg.val(),T);
     }
 
     /* New elements are appended at the end of the public array,

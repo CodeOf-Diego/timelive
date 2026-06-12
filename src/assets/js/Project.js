@@ -1,14 +1,15 @@
 import TimeX from "./TimeX";
-import Timeline from "./modules/Timeline/Timeline";
 import Keyboard from "./modules/Keyboard/Keyboard";
 import Focus from "./modules/Focus/Focus";
 import Canvas from "./modules/Canvas/Canvas";
 import ElementInput from "./modules/Entities/ElementInput";
 import Element from "./modules/Entities/Element";
 import ImageLoader from "./modules/ImageLoader/ImageLoader";
+import Menu from "./controllers/Menu.controller";
 import Settings from "./controllers/Settings.controller";
 import Toolbox from "./controllers/Toolbox.controller";
-import Menu from "./controllers/Menu.controller";
+import Timeline from "./controllers/Timeline.controller";
+import ElementInputController from "./controllers/ElementInput.controller";
 import Storage from "./utils/Storage";
 
 class Project {
@@ -95,6 +96,8 @@ class Project {
         Menu.bind()
         Settings.bind()
         Toolbox.bind()
+        Timeline.bind()
+        ElementInputController.bind()
     }
 
     /** Starts the engine */

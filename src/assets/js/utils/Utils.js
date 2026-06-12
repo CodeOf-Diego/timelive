@@ -32,9 +32,9 @@ export default class Utils {
     }
 
     val(value = null) {
-        if (value === null) 
+        if (value === null)
             return this.el.value
-            this.el.value = value
+        this.el.value = value
     }
 
 
