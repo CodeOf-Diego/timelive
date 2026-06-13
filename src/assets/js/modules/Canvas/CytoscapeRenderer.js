@@ -101,8 +101,9 @@ export default class CytoscapeRenderer {
             if (!entity) return;
             this.cy.add({
                 group: 'nodes',
-                data: { id: `e-${id}`, label: '' },
+                data: { id: `e-${id}`, label: '', vis: null },
                 position: { x: 100 + col * 150, y: 100 + row * 150 },
+                style: { opacity: 0 },
             });
             col++;
             if (col >= cols) { col = 0; row++; }
@@ -116,15 +117,16 @@ export default class CytoscapeRenderer {
             });
         });
 
-        this.draw();
+        this.draw(false);
     }
 
     addNode(id) {
         const n = this.cy.nodes().length;
         this.cy.add({
             group: 'nodes',
-            data: { id: `e-${id}`, label: '' },
+            data: { id: `e-${id}`, label: '', vis: false },
             position: { x: 100 + n * 150, y: 100 },
+            style: { opacity: 0, width: 50, height: 50, events: 'yes' },
         });
     }
 
@@ -145,7 +147,7 @@ export default class CytoscapeRenderer {
         this.cy.getElementById(`b-${idx}`).remove();
     }
 
-    draw() {
+    draw(animated = true) {
         if (!this.cy) return;
         const T = p.time;
 
@@ -154,16 +156,35 @@ export default class CytoscapeRenderer {
             const node = this.cy.getElementById(`e-${id}`);
             if (!node.length) return;
 
+            node.data('label', entity.getName(T) ?? '');
+            node.style('background-image', entity.getImg(T) || 'none');
+
             const start   = entity.getStart(T);
             const end     = entity.getEnd(T);
             const visible = (start !== null && T.get() >= start)
                          && (end === null || end == 0 || T.get() <= end);
 
-            node.style('display', visible ? 'element' : 'none');
-            node.data('label', entity.getName(T) ?? '');
+            const wasVisible = node.data('vis');
+            if (visible === wasVisible) return;
+            node.data('vis', visible);
 
-            const img = entity.getImg(T);
-            node.style('background-image', img || 'none');
+            if (!animated) {
+                node.style({ opacity: visible ? 1 : 0, events: visible ? 'yes' : 'no' });
+                return;
+            }
+
+            node.stop(true, false);
+            if (visible) {
+                node.style({ opacity: 0, width: 50, height: 50, events: 'yes' });
+                node.animate({ style: { opacity: 1, width: 80, height: 80 }, duration: 380, easing: 'spring(500, 20)' });
+            } else {
+                node.animate({
+                    style: { opacity: 0, width: 50, height: 50 },
+                    duration: 200,
+                    easing: 'ease-in-cubic',
+                    complete: () => { node.style({ events: 'no', width: 80, height: 80 }); },
+                });
+            }
         });
 
         p.bonds.forEach((bond, idx) => {
@@ -171,15 +192,14 @@ export default class CytoscapeRenderer {
             const edge = this.cy.getElementById(`b-${idx}`);
             if (!edge.length) return;
 
+            edge.data('label', bond.label.get(T) ?? bond.type ?? '');
+
             const start   = bond.start.get(T);
             const end     = bond.end.get(T);
             const visible = (start !== null && T.get() >= start)
                          && (end === null || end == 0 || T.get() <= end);
 
             edge.style('display', visible ? 'element' : 'none');
-            edge.data('label', bond.label.get(T) ?? bond.type ?? '');
         });
-
-        this.cy.forceRender();
     }
 }

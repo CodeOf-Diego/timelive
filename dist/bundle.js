@@ -977,6 +977,7 @@ class Toolbox extends BaseController {
   static showReadOnly() {
     p.toolbox.View.newElement.el.classList.add("hidden");
     p.toolbox.View.newBond.el.classList.add("hidden");
+    p.toolbox.View.shareProject.el.classList.add("hidden");
     Toolbox.show();
   }
   static share() {
@@ -31741,8 +31742,9 @@ class CytoscapeRenderer {
       if (!entity) return;
       this.cy.add({
         group: "nodes",
-        data: { id: `e-${id2}`, label: "" },
-        position: { x: 100 + col * 150, y: 100 + row * 150 }
+        data: { id: `e-${id2}`, label: "", vis: null },
+        position: { x: 100 + col * 150, y: 100 + row * 150 },
+        style: { opacity: 0 }
       });
       col++;
       if (col >= cols) {
@@ -31757,14 +31759,15 @@ class CytoscapeRenderer {
         data: { id: `b-${idx}`, source: `e-${bond.from}`, target: `e-${bond.to}`, label: "" }
       });
     });
-    this.draw();
+    this.draw(false);
   }
   addNode(id2) {
     const n = this.cy.nodes().length;
     this.cy.add({
       group: "nodes",
-      data: { id: `e-${id2}`, label: "" },
-      position: { x: 100 + n * 150, y: 100 }
+      data: { id: `e-${id2}`, label: "", vis: false },
+      position: { x: 100 + n * 150, y: 100 },
+      style: { opacity: 0, width: 50, height: 50, events: "yes" }
     });
   }
   removeNode(id2) {
@@ -31781,32 +31784,50 @@ class CytoscapeRenderer {
   removeEdge(idx) {
     this.cy.getElementById(`b-${idx}`).remove();
   }
-  draw() {
+  draw(animated2 = true) {
     if (!this.cy) return;
     const T = p.time;
     p.elements.forEach((entity, id2) => {
       if (!entity) return;
       const node = this.cy.getElementById(`e-${id2}`);
       if (!node.length) return;
+      node.data("label", entity.getName(T) ?? "");
+      node.style("background-image", entity.getImg(T) || "none");
       const start = entity.getStart(T);
       const end = entity.getEnd(T);
       const visible = start !== null && T.get() >= start && (end === null || end == 0 || T.get() <= end);
-      node.style("display", visible ? "element" : "none");
-      node.data("label", entity.getName(T) ?? "");
-      const img = entity.getImg(T);
-      node.style("background-image", img || "none");
+      const wasVisible = node.data("vis");
+      if (visible === wasVisible) return;
+      node.data("vis", visible);
+      if (!animated2) {
+        node.style({ opacity: visible ? 1 : 0, events: visible ? "yes" : "no" });
+        return;
+      }
+      node.stop(true, false);
+      if (visible) {
+        node.style({ opacity: 0, width: 50, height: 50, events: "yes" });
+        node.animate({ style: { opacity: 1, width: 80, height: 80 }, duration: 380, easing: "spring(500, 20)" });
+      } else {
+        node.animate({
+          style: { opacity: 0, width: 50, height: 50 },
+          duration: 200,
+          easing: "ease-in-cubic",
+          complete: () => {
+            node.style({ events: "no", width: 80, height: 80 });
+          }
+        });
+      }
     });
     p.bonds.forEach((bond, idx) => {
       if (!bond) return;
       const edge = this.cy.getElementById(`b-${idx}`);
       if (!edge.length) return;
+      edge.data("label", bond.label.get(T) ?? bond.type ?? "");
       const start = bond.start.get(T);
       const end = bond.end.get(T);
       const visible = start !== null && T.get() >= start && (end === null || end == 0 || T.get() <= end);
       edge.style("display", visible ? "element" : "none");
-      edge.data("label", bond.label.get(T) ?? bond.type ?? "");
     });
-    this.cy.forceRender();
   }
 }
 class Canvas {
